@@ -1,17 +1,23 @@
 Soundpack Manager for Android: survey and implementation plan
 ============================================================
 
-Drafted 2026-10-15 from these checkouts:
+**Current plan.** Soundpack V1 has shipped. Its discovery actions, authorities, routes
+and saved identities remain valid. [Soundpack V2](#10-soundpack-v2) uses the Android
+discovery action `org.androidaudioplugin.soundpack.V2` for all resource types.
+Saved projects keep the existing `commons-soundpack://` identity format. See
+[the migration plan](#106-migration-and-release-gates) for coexistence with V1.
 
-| Repository | Revision | Location |
-| --- | --- | --- |
-| aap-lv2-sfizz | `7453717` | `~/sources/AAP/aap-lv2-sfizz` |
-| aap-sfz-vpo3 | `74a57cd` | `~/sources/extssd/AAP/aap-sfz-vpo3` |
-| aap-sfz-salamander-drumkit | `d3a7e93` | `~/sources/extssd/AAP/aap-sfz-salamander-drumkit` |
-| aap-juce-usf2plugin | `3ffd0af` (+ `aap-juce-support.patch` on usf2plugin `3a08fa8`) | `~/sources/extssd/AAP/aap-juce-usf2plugin` |
-| uapmd | `c6308865` | `~/sources/uapmd` |
+The original survey (2026-10-15) used these revisions.
 
-This document is the plan. The platform behaviours it marked **[spike]** were checked by the
+| Repository | Revision |
+| --- | --- |
+| aap-lv2-sfizz | `7453717` |
+| aap-sfz-vpo3 | `74a57cd` |
+| aap-sfz-salamander-drumkit | `d3a7e93` |
+| aap-juce-usf2plugin | `3ffd0af` (+ `aap-juce-support.patch` on usf2plugin `3a08fa8`) |
+| uapmd | `c6308865` |
+
+The platform behaviours marked **[spike]** were checked by the
 Phase 0 spikes on a Samsung Galaxy Tab A11+ running Android 16 (2026-10-15). Each marker
 now states its result; details are in `docs/spikes.md`. The same results were reproduced on an
 Android 15 emulator (arm64; this Mac cannot run x86_64 images).
@@ -32,13 +38,14 @@ on the device, in the hub or as a local folder inside an app, and either **impor
 copy in the app's storage) or uses it **in place**; the user chooses per folder (D6).
 
 The point is that sfizz, usf2plugin, uapmd and future apps stop each owning a folder list,
-a SAF walker, a picker UI and a provider client. One content kind never shares a content
-provider with another: each kind has its own discovery action and its own authority.
+a SAF walker, a picker UI and a provider client. In V2, any DAW can discover a collection
+once and select entries by file format and intended use. Users can define new resource
+types without waiting for an app update.
 
 Deliverables:
 
 1. the hub app (Kotlin, Compose);
-2. a **contract** library: kinds, URI layout, columns, identities;
+2. a **contract** library: resource types, usage tags, URI layout, columns and identities;
 3. a **provider SDK** for pack APK authors (it replaces `sfz-provider`);
 4. a **client library** in Kotlin, with a thin C API for native engines and a Compose picker;
 5. a **host core** library: SAF folder sources, the index, the folder-backed providers and
@@ -53,8 +60,8 @@ once, and every soundpack app sees it (D5).
 None of these depend on aap-core. uapmd is not an AAP app, and the libraries must work for it.
 
 
-2. What exists today
---------------------
+2. Original survey
+------------------
 
 ### 2.1 aap-lv2-sfizz (SFZ)
 
@@ -149,8 +156,11 @@ the folder work, whether it runs in the hub or embedded in an app:
 - the bind/latch/timeout machinery around each catalogue call.
 
 
-3. Architecture
----------------
+3. V1 architecture
+------------------
+
+This section describes the V1 design. For new integrations use §10. V2 keeps the
+delivery guarantees (§3.4), path-based engine support (§3.5) and optional hub (§3.6).
 
 ```text
  Pack APKs (VPO3, Salamander, …)       Soundpack Manager (hub, optional)
@@ -196,7 +206,7 @@ The AIDL "session" (an immutable namespace of resources) maps onto a URI that ca
 revision. Once a client holds an FD, it stays valid even if the pack is upgraded or the
 provider process dies. That is the lifetime sfizz already relies on.
 
-### 3.2 Content kinds, and why per-kind providers are not tedious
+### 3.2 V1 content kinds and per-kind providers
 
 Each kind is defined once, in the contract module:
 
@@ -234,14 +244,14 @@ The URIs are tedious only if someone writes them by hand. Here nobody does:
 Each kind has its own provider, so a folder linked only as SFZ is not served as JSFX or SF2
 (D6).
 
-### 3.3 URI layout and columns (V1, provisional)
+### 3.3 URI layout and columns (V1)
 
 ```text
 content://<auth>/packs                                     query        → packs
 content://<auth>/packs/<packId>/entries                    query        → entries
 content://<auth>/packs/<packId>/files                      query        → file index
 content://<auth>/packs/<packId>/rev/<rev>/files/<path…>    openAssetFile → read-only AFD
-call(<auth>, "info")              → protocolVersion, kind, capabilities
+call(<auth>, "info")              → protocolVersion, kind (single-kind providers)
 call(<auth>, "rescan", packId?)   → folder providers only (hub or local)
 ```
 
@@ -904,11 +914,11 @@ Gate: materialize is incremental; a second sync of an unchanged pack writes noth
 files disappear from the catalog. Existing registered folders carry over. Desktop builds are
 untouched.
 
-**Phase 7: hardening and V1 freeze.**
+**Phase 7: V1 hardening.**
 
 - Measure FD counts, mapping sizes, first-load latency and underruns against sfizz's bundled
   piano (the gate 5 work sfizz deferred).
-- Freeze the actions, URIs, columns and identity grammar.
+- Keep the shipped V1 actions, URIs, columns and identity grammar stable (D8).
 - Publish the artifacts.
 - Optional: a `DocumentsProvider` compatibility root, so SAF-only apps can pick hub
   content. Note that `DocumentsProvider.openAssetFile` is final and always reports offset 0
@@ -1084,6 +1094,8 @@ Kind first, then the folder, and import or in place (D6), 2026-10-16:
 9. Decisions
 ------------
 
+D1–D7 record the V1 decisions. D8 specifies which ones change in V2.
+
 - **D1. Hub-required or embedded folder mode.** *Resolved 2026-10-15:* the hub is never
   required for local folders. Every client can embed the host core with a private
   `…soundpack.local.<kind>` provider (§3.9). The hub is an optional shared registry, and
@@ -1176,4 +1188,224 @@ Kind first, then the folder, and import or in place (D6), 2026-10-16:
   - **Presentation:** the folder screen shows the type's label, and its description when
     there is one, next to the link-or-import text, which is now the same for every type.
 
-All decisions are settled.
+- **D8. Universal providers and runtime resource types (V2).** V1 has shipped. Keep its
+  identifiers and behaviour for compatibility. V2 replaces the per-kind provider model of
+  §3.2 and the split between built-in and added types in D7. Keep the optional hub (D1),
+  public versus private sharing (D5), and explicit folder choices and import modes (D6).
+  A user can define a type, assign it to content and make it discoverable immediately,
+  without changing a manifest or rebuilding an app.
+
+
+10. Soundpack V2
+----------------
+
+**Status.** This is the design to implement. Sections 2–9 cover the original survey, V1
+implementation and decisions. The V2 migration starts in §10.6.
+
+### 10.1 One provider per sharing boundary
+
+The protocol version belongs in the discovery action. For example, the V1 actions
+`org.androidaudioplugin.soundpack.sfz.V1` and `org.androidaudioplugin.soundpack.sf2.V1`
+share a single successor, `org.androidaudioplugin.soundpack.V2`. The provider authority
+and file paths need no version suffix.
+
+An APK can publish several packs, and one pack can contain several resource types. The
+Manager publishes all shared folders through one public provider. An embedding app can
+serve all its private folders through one local provider, with or without the Manager.
+
+| V2 identifier | Value |
+| --- | --- |
+| Discovery action | `org.androidaudioplugin.soundpack.V2` |
+| Public authority | `${applicationId}.soundpack` |
+| App-private authority | `${applicationId}.soundpack.local` |
+| `call("info")` | `protocolVersion = 2`, optional `capabilities` |
+
+An app that both publishes assets and links private folders declares both providers.
+The following class names are illustrative.
+
+```xml
+<provider android:name=".PublicSoundpackProvider"
+    android:authorities="${applicationId}.soundpack"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="org.androidaudioplugin.soundpack.V2" />
+    </intent-filter>
+</provider>
+<provider android:name=".LocalSoundpackProvider"
+    android:authorities="${applicationId}.soundpack.local"
+    android:exported="false" />
+```
+
+The client AAR declares one V2 `<queries><intent>` for the discovery action. Discover
+public providers once with `queryIntentContentProviders`, resolve the app's own local
+authority directly, and verify the protocol version before using V2 routes. Report an
+unsupported version as an endpoint failure. No type-specific action or authority is
+needed, even for types created after the client was installed.
+
+### 10.2 Formats, usage tags and resource types
+
+A DAW needs to answer three independent questions about an entry.
+
+| Question | Entry data | Example |
+| --- | --- | --- |
+| Can I decode it? | Filename extension and MIME type when known | `wav`, `audio/wav` |
+| What is it intended for? | Zero or more usage tags | `sample`, `loop` |
+| How should I play or display it? | Optional metadata | BPM, root note, duration, SF2 presets |
+
+A **resource type** is a named, reusable selection of entries. Each provider serves its
+definitions at `/types`. A definition has a stable id, editable label and description,
+filename patterns, MIME types and usage tags. Ship `sfz`, `sf2`, `jsfx` and `hostsample`
+as default definitions with the V1 patterns and corresponding usage tags. Users can
+edit and reset defaults or add, edit and remove their own definitions in the Manager
+or an embedding app. Preserve ids on rename. User-created ids are local to a provider.
+Clients can query by format and tags across providers without knowing those ids.
+
+- Match any listed filename pattern or MIME type, then require all listed usage tags.
+  An omitted constraint leaves that dimension unrestricted. Use V1's filename wildcard
+  rules, including extensionless files. An unknown MIME type can still match by name.
+- Use stable tags such as `hostsample`, `sample`, `one-shot`, `loop` and `impulse-response`.
+  Support custom tags and preserve unknown values. A client can narrow a selection to
+  formats its own decoder supports.
+- **AAP Sample** uses the `hostsample` tag. It supplies songs and excerpts for auditioning an effect in
+  aaphostsample's Compose main activity. A DAW can request `sample` and `one-shot` for
+  drum pads. Neither the extension nor the length of a recording implies either use.
+
+Publishers can supply defaults for a pack or directory and override them per entry.
+When linking a folder, choosing a type copies its format criteria and tags into an
+assignment rule. The indexer matches the criteria and assigns the tags, even to files
+with no previous tags. The Manager stores rules locally, so users need no sidecar files.
+Multiple assignments contribute tags to the same entry. A more specific override can
+remove inherited tags. Editing a type changes future queries. Applying that edit to
+existing folder rules is a separate action subject to §10.4.
+
+For example, one collection can contain all of the following.
+
+| Path | Usage tags | Visible as an entry |
+| --- | --- | --- |
+| `Songs/Mix.wav` | `hostsample` | yes |
+| `Drums/Kick.wav` | `sample`, `one-shot` | yes |
+| `Drums/Break.wav` | `sample`, `loop` | yes |
+| `Keys/Piano.sfz` | `sfz` | yes |
+| `Keys/Samples/C4.wav` | — | only if explicitly published as an entry |
+
+### 10.3 Queries and file access
+
+Use the same routes at both V2 authorities. Keep the V1 pack and file columns (§3.3).
+Encode lists such as `usage_tags` as JSON arrays of strings. Retain the entry's label,
+group path, scopes and optional metadata. Each normalized entry path occurs once per pack.
+
+| Route | Result |
+| --- | --- |
+| `/types` | Runtime definitions with `type_id`, `label`, `description`, `file_patterns`, `mime_types`, `usage_tags` |
+| `/packs` | All published collections, including mixed-format packs |
+| `/packs/<packId>/entries` | Browsable entries with `identity_kinds` (§10.5), `extension`, nullable `mime_type` and effective `usage_tags` |
+| `/packs/<packId>/files` | Readable files, including dependencies |
+| `/packs/<packId>/rev/<rev>/files/<path…>` | Read-only `openAssetFile` with offset and length (§3.4) |
+
+These queries select entries from a pack called `studio`.
+
+```text
+/packs/studio/entries?usage=hostsample&extension=wav&extension=flac
+/packs/studio/entries?usage=sample&usage=loop&limit=100&offset=0
+/packs/studio/entries?type=sf2
+/packs/studio/entries?path=Drums%2FKick.wav
+```
+
+Apply `type` at the queried provider. Intersect its selection with any explicit filters.
+Repeated `usage` values require all tags. Repeated `extension` and `mime` values form
+a set of alternative formats. An unknown type returns no matches. Apply filters before
+paging in stable entry-path order. An exact `path` lookup returns at most one entry.
+Opening one V2 entry from Kotlin or C must not enumerate the pack's entries or files.
+Fetch the file index lazily for engines that need it.
+
+Observe `/types` for definition changes and `/packs` for catalog, entry or tag changes.
+Rescan affected folders when assignment rules change. Keep package change observation,
+background IPC, prefetch and materialization as in V1.
+
+### 10.4 Sharing policy
+
+The provider enforces the publisher's or user's sharing decision on every listing and
+open, including direct file URIs. Store the approved entry selection and file scope
+separately from the editable type definitions and usage tags.
+
+- For standalone audio and SoundFonts, default to the approved entry files only.
+- For SFZ and JSFX, keep explicit whole-tree access for includes, samples and imports.
+  Explain that this publishes every non-hidden file under that root. Use separate roots
+  when collections require different sharing boundaries.
+- Changing a tag, adding a type or broadening a search cannot grant file access. Ask the
+  user before widening a shared folder's approved selection or scope. Keep private
+  registrations private and preserve the existing path and hidden-file checks.
+
+### 10.5 Saved projects and Android content URIs
+
+**V1 and V2 use the same saved identity.** Keep the scheme, grammar, encoding and
+resolution rules from §3.7. A provider upgrade requires no project rewrite.
+
+```text
+commons-soundpack://<kind>/<packId>/<entryPath>?rev=<revision>&via=<authority>
+```
+
+For example, a project saved before the upgrade keeps the first URI below. The client
+discovers the available provider and constructs the corresponding file URI at open time.
+
+| Purpose | URI |
+| --- | --- |
+| Saved in the project | `commons-soundpack://hostsample/org.example.studio/Songs/Mix.wav?rev=3&via=org.example.soundpack.hostsample` |
+| Open through V1 | `content://org.example.soundpack.hostsample/packs/org.example.studio/rev/3/files/Songs/Mix.wav` |
+| Open through V2 | `content://org.example.soundpack/packs/org.example.studio/rev/3/files/Songs/Mix.wav` |
+
+The optional `via` remains a hint. If the old authority is gone, look up the pack and
+entry through discovered providers. Preserve exact revision matching for immutable
+packs and latest-content resolution for live folders. Keep unresolved references intact
+and report them as unavailable.
+
+The saved `kind` remains stable even when the user edits a type or changes tags.
+V2 entries report `identity_kinds`, a nonempty list of stable kind ids. Use the first
+for new references and accept every listed id when restoring a project. Preserve all
+kinds under which an entry was previously published. For a new entry, assign its kind
+when first published. Never derive it from the current search or tag order. A client
+can resolve an identity by exact path and check the kind without a type or usage filter.
+
+### 10.6 Migration and release gates
+
+Roll out readers before retiring any V1 endpoint. Apps can upgrade independently.
+
+1. **Contract and test kit.** Add V2 discovery, content URI routes, filters and tag
+   encoding. Reuse the existing identity parser and formatter. Keep V1 fixtures and conformance
+   tests. Exercise V2 with a mixed pack and an unknown user-created type.
+2. **Clients.** Add V2 discovery and queries to Kotlin and C, and let the picker use
+   those queries. Keep V1 discovery for known kinds, local authorities and
+   `org.androidaudioplugin.soundpack.types.V1`, including the corresponding manifest
+   queries. Derive the format from the filename and the usage tag from the V1 kind.
+   Keep custom kinds scoped to their source. Prefer V2 when both protocols serve
+   the same entry and retain V1-only entries with their original identities.
+3. **Provider SDK and pack apps.** Publish a universal provider alongside existing
+   V1 providers using the same assets. Preserve kinds, pack ids, paths and revisions.
+   Check for conflicting content at the same pack id and path across V1 kinds before
+   combining catalogs. Keep conflicting entries on their V1 endpoints until the
+   provider can resolve each saved reference unambiguously.
+4. **Host core and Manager.** Upgrade the index in place. Preserve SAF grants, folder
+   ids, imported copies, custom type ids, edited patterns and confirmed scopes. Convert
+   each folder-kind association into an assignment rule and retain its identity kind.
+   Keep the old per-kind and `types.V1` providers as compatibility views over the same
+   data, with their original visibility and read limits. Never expose a V2-only type
+   through a V1 view that would widen access to the whole tree.
+5. **Consumers.** Move sfizz, usf2plugin, uapmd and aaphostsample to the corresponding
+   format and usage queries. Keep V1 project loading. Track retirement of compatibility
+   providers separately once deployed V1 clients no longer need them.
+
+Before release, verify the following across app boundaries on a physical device.
+
+| Client | Provider | Expected result |
+| --- | --- | --- |
+| V1 | Dual V1/V2 | Existing discovery, file scope and saved projects still work |
+| V2 | V1 only | Legacy packs and user-added types remain readable through the adapter |
+| V2 | Dual V1/V2 | One result per shared entry, with existing references still resolvable |
+| V2 | V2 only | A new type and tag added while the client is running become discoverable without rebuilding either app |
+| V1 | V2 only | No discovery through V1, so existing publishers must retain compatibility endpoints during migration |
+
+Open the same saved identity before and after removing its V1 endpoint. Verify the
+same file and revision through V2 with the original `via` hint and no project edits.
+Also test a folder linked both locally and in the hub, a denied direct open after a tag
+edit, and restoration after reclassification. Verify that Kotlin and native clients can
+open one entry from a large library without listing the entire pack.
