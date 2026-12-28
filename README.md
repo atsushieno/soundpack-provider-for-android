@@ -17,8 +17,9 @@ Status:
   on the Galaxy Tab, except the external host check. That one waits for sfizz to move to
   aap-core 0.12, because hosts built on 0.12 crash sfizz 0.11.2's plugin service.
 
-- [docs/PLAN.md](docs/PLAN.md): survey of the existing implementations, the architecture,
-  the decisions taken, and the phases with their status.
+- [Soundpack V2 design](docs/DESIGN.md) and [management UI concepts](docs/DESIGN.md#reusable-resource-management-ui)
+- [Implementation and migration plan](docs/PLAN.md)
+- [Archived V1 survey, decisions and measurements](docs/PLAN_V1.md)
 - [docs/spikes.md](docs/spikes.md): the Phase 0 spike runbook and results.
 
 ## Modules
@@ -174,4 +175,5 @@ provider for its kind. For example, an SFZ pack (see `samples/sample-sfz-pack`):
 </provider>
 ```
 
-The contract is provisional until the V1 freeze (PLAN.md, Phase 7).
+This example uses the V1 contract. See [V2 discovery](docs/DESIGN.md#discover-providers)
+for the universal provider design.

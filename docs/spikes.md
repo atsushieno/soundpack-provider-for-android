@@ -1,9 +1,8 @@
 Phase 0 platform spikes: runbook
 ================================
 
-These APKs check the platform behaviours that `docs/PLAN.md` marks **[spike]**, before any
-contract is written down. They are throwaway code under `spikes/`; delete them once the
-results are recorded below and folded into the plan.
+These APKs check the platform behaviours marked **[spike]** in the
+[archived V1 plan](PLAN_V1.md). All numbered plan references below refer to that archive.
 
 | APK | Plays | Used by |
 | --- | --- | --- |
@@ -206,7 +205,7 @@ the test proves nothing.
 Results
 -------
 
-Fill in one column per device, then update the [spike] markers in `docs/PLAN.md`.
+Record results in one column per device.
 
 | | Device 1 | Device 2 |
 | --- | --- | --- |
