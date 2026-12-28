@@ -13,5 +13,17 @@
                 android:name="org.androidaudioplugin.soundpack#Packs"
                 android:resource="@xml/soundpack_sf2" />
         </provider>
+        <provider
+            android:name="org.androidaudioplugin.soundpack.sdk.UniversalAssetProvider"
+            android:authorities="${applicationId}.soundpack"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.androidaudioplugin.soundpack.V2" />
+            </intent-filter>
+            <meta-data android:name="org.androidaudioplugin.soundpack#Replaces" android:value="sf2" />
+            <meta-data
+                android:name="org.androidaudioplugin.soundpack#Packs"
+                android:resource="@xml/soundpack_sf2" />
+        </provider>
     </application>
 </manifest>

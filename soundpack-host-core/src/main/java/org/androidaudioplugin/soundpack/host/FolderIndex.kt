@@ -15,6 +15,9 @@ import java.util.concurrent.atomic.AtomicLong
 internal class FolderIndex private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, "soundpack-folders.db", null, VERSION) {
 
+    // A long replacement transaction must not stall a client reading the last published scan.
+    init { setWriteAheadLoggingEnabled(true) }
+
     class FolderRow(
         val id: String,
         val treeUri: String,
@@ -64,11 +67,13 @@ internal class FolderIndex private constructor(context: Context) :
             group_path TEXT NOT NULL,
             metadata TEXT,
             PRIMARY KEY (folder_id, kind, path))""")
+        db.execSQL(ENTRY_INDEX)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // The index can always be rebuilt by a rescan, but the folder list (and its grants)
         // must survive.
+        if (oldVersion < 3) db.execSQL(ENTRY_INDEX)
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE folders ADD COLUMN imported INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE folders ADD COLUMN import_error TEXT")
@@ -92,7 +97,7 @@ internal class FolderIndex private constructor(context: Context) :
             put("id", id)
             put("tree_uri", treeUri)
             put("display_name", displayName)
-            put("kinds", kinds.sorted().joinToString(" "))
+            put("kinds", kinds.distinct().joinToString(" "))
             put("imported", if (imported) 1 else 0)
         }, SQLiteDatabase.CONFLICT_IGNORE)
         writeCount.incrementAndGet()
@@ -112,7 +117,7 @@ internal class FolderIndex private constructor(context: Context) :
     }
 
     fun setKinds(id: String, kinds: Collection<String>) {
-        writableDatabase.update("folders", ContentValues().apply { put("kinds", kinds.sorted().joinToString(" ")) }, "id = ?", arrayOf(id))
+        writableDatabase.update("folders", ContentValues().apply { put("kinds", kinds.distinct().joinToString(" ")) }, "id = ?", arrayOf(id))
         writeCount.incrementAndGet()
     }
 
@@ -203,6 +208,23 @@ internal class FolderIndex private constructor(context: Context) :
         null
     }
 
+    // Close each cursor before yielding. A client may stop consuming at any row.
+    fun paths(id: String, exact: String? = null): Sequence<Pair<String, Set<String>>> = sequence {
+        var last = ""
+        do {
+            val comparison = if (exact == null) ">" else "="
+            val rows = readableDatabase.rawQuery(
+                "SELECT path, group_concat(kind, ' ') FROM entries WHERE folder_id=? AND path $comparison ? " +
+                    "GROUP BY path ORDER BY path LIMIT 128", arrayOf(id, exact ?: last)
+            ).use { c -> buildList {
+                while (c.moveToNext()) add(c.getString(0) to c.getString(1).split(' ').toSet())
+            } }
+            yieldAll(rows)
+            if (rows.isEmpty()) break
+            last = rows.last().first
+        } while (exact == null && rows.size == 128)
+    }
+
     /** Total size of the files a provider of [kind] serves from [folderId]: all files, or only
      * the entries for an entries-only kind. */
     fun entryStats(folderId: String, kind: String): Pair<Int, Long> =
@@ -234,7 +256,8 @@ internal class FolderIndex private constructor(context: Context) :
     }
 
     companion object {
-        private const val VERSION = 2
+        private const val ENTRY_INDEX = "CREATE INDEX entries_by_path ON entries(folder_id, path, kind)"
+        private const val VERSION = 3
 
         @Volatile
         private var instance: FolderIndex? = null

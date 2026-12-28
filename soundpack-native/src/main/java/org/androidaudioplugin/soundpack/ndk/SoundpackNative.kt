@@ -1,6 +1,7 @@
 package org.androidaudioplugin.soundpack.ndk
 
 import android.content.Context
+import org.androidaudioplugin.soundpack.client.SoundpackBrowser
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import org.androidaudioplugin.soundpack.SoundpackIdentity
@@ -77,15 +78,18 @@ internal object SoundpackNative {
     fun open(identity: ByteArray): Any {
         val text = string(identity)
         val parsed = requireNotNull(SoundpackIdentity.parse(text)) { "Not a soundpack identity: $text" }
-        return client(kind(parsed.kind)).open(parsed)
+        return SoundpackBrowser(context).open(parsed)
     }
 
-    /** The entry path, then every file path of the session's pack. */
     @JvmStatic
-    fun sessionInfo(session: Any): ByteArray {
-        session as PackSession
-        return pack(listOf(session.entryPath) + session.files.map { it.path })
-    }
+    fun query(request: ByteArray): ByteArray = SoundpackBrowser(context)
+        .query(org.json.JSONObject(string(request))).toString().toByteArray()
+
+    @JvmStatic
+    fun sessionInfo(session: Any): ByteArray = pack(listOf((session as PackSession).entryPath))
+
+    @JvmStatic
+    fun sessionFiles(session: Any): ByteArray = pack((session as PackSession).files.map { it.path })
 
     /** A descriptor the caller owns: fd, start offset, length. */
     @JvmStatic

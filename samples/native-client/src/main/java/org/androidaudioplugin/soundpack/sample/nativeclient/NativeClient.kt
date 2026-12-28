@@ -9,6 +9,7 @@ object NativeClient {
     }
 
     @JvmStatic external fun init(context: Context): Int
+    @JvmStatic external fun query(request: String): String?
     @JvmStatic external fun lastError(): String
     @JvmStatic external fun formatIdentity(kind: String, packId: String, entryPath: String): String?
 

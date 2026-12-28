@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Soundpack Native Sample">
+        <activity android:name=".PanelActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <!-- The app's own folder picker, as a JUCE app has one: it keeps the grant, then the
              native code links the folder (soundpack_host_add_folder). -->
         <activity

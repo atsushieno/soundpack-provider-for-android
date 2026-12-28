@@ -13,7 +13,11 @@ import android.util.Log
 import org.androidaudioplugin.soundpack.SoundpackContract
 import org.androidaudioplugin.soundpack.SoundpackKind
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.Executors
+import org.androidaudioplugin.soundpack.PackPath
+import org.androidaudioplugin.soundpack.SoundpackV2 as V2
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -86,10 +90,46 @@ class FolderRegistry private constructor(context: Context) {
         }
     }
 
+    private val universal by lazy {
+        declaredProviders().firstOrNull { (_, type) -> UniversalFolderProvider::class.java.isAssignableFrom(type) }?.first
+    }
+    val shared get() = universal?.endsWith(".local") == false || served.any { !it.second.contains(".soundpack.local.") }
+    internal class Partial {
+        val files = ConcurrentSkipListMap<String, FolderIndex.FileRow>()
+        val entries = ConcurrentSkipListMap<String, Set<String>>()
+    }
+    internal val partial = ConcurrentHashMap<String, Partial>()
+    private val progress = ConcurrentHashMap<String, String>()
+    fun progress(id: String): String? = progress[id]
+    internal fun stale(id: String) = progress.containsKey(id) || id !in scannedInProcess
+    private val queued = ConcurrentHashMap.newKeySet<String>()
+
+    init {
+        if (universal != null) {
+            types.migrate(index.folders())
+            types.observe {
+                context.contentResolver.notifyChange(Uri.parse("content://$universal/types"), null)
+                notifyChanged()
+            }
+            val receiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) = rescanInBackground()
+            }
+            val filter = android.content.IntentFilter().apply {
+                addDataScheme("file")
+                addAction(Intent.ACTION_MEDIA_MOUNTED)
+                addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+                addAction(Intent.ACTION_MEDIA_REMOVED)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else context.registerReceiver(receiver, filter)
+        }
+    }
+
     /** The kinds this app serves from linked folders, as its user sees them ([types]): one per
      * declared [FolderProvider], and with a [TypesFolderProvider], every type the user added. */
     fun servedKinds(): List<SoundpackKind> =
-        served.map { types.kind(it.first.id) ?: it.first }.distinct() + if (typesAuthority != null) types.added() else emptyList()
+        if (universal != null) types.all() else served.map { types.kind(it.first.id) ?: it.first }.distinct() + if (typesAuthority != null) types.added() else emptyList()
 
     /** A kind this app serves, by id; null for any other. */
     fun kind(id: String): SoundpackKind? = servedKinds().firstOrNull { it.id == id }
@@ -97,11 +137,14 @@ class FolderRegistry private constructor(context: Context) {
     /** After a type changed: folders linked as it are scanned again, since its file types decide
      * the entries. Blocking; call it off the main thread. */
     fun typeChanged(id: String) {
-        rescan(index.folders().filter { id in it.kinds }.map { it.id })
+        val affected = index.folders().filter { id in it.kinds }
+        affected.forEach { types.assign(it.id, requireNotNull(kind(id))) }
+        rescan(affected.map { it.id })
     }
 
     /** Removes an added type, and stops using every folder as it. */
     fun removeType(id: String) {
+        require(SoundpackKind.builtIn(id) == null) { "Cannot remove a built-in type" }
         index.folders().filter { id in it.kinds }.forEach { removeKind(it.id, types.kind(id) ?: SoundpackKind.forId(id)) }
         types.remove(id)
         notifyChanged()
@@ -119,21 +162,28 @@ class FolderRegistry private constructor(context: Context) {
      * nothing is guessed from the folder's content. The app must hold a grant from the system
      * folder picker; it is made persistent here. Adding a folder again adds kinds to it, and
      * [import] then applies to the whole folder. */
-    fun add(tree: Uri, kinds: Set<SoundpackKind>, import: Boolean = false): Folder {
+    fun add(tree: Uri, kinds: Set<SoundpackKind>, import: Boolean = false): Folder =
+        register(tree, kinds, import, false)
+
+    fun link(tree: Uri, kinds: Set<SoundpackKind>, import: Boolean = false): Folder =
+        register(tree, kinds, import, true)
+
+    private fun register(tree: Uri, kinds: Set<SoundpackKind>, import: Boolean, background: Boolean): Folder {
         require(DocumentsContract.isTreeUri(tree)) { "Not a folder (tree) URI: $tree" }
         val served = servedKinds()
         require(kinds.isNotEmpty() && served.containsAll(kinds)) { "This app serves $served from folders; asked for $kinds" }
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         val id = packIdFor(tree)
         val existing = index.folder(id)
+        kinds.forEach { types.assign(id, requireNotNull(kind(it.id))) }
         if (existing == null)
-            index.insertFolder(id, tree.toString(), scanner.displayName(tree), kinds.map { it.id }, import)
+            index.insertFolder(id, tree.toString(), DocumentsContract.getTreeDocumentId(tree).substringAfterLast('/'), kinds.map { it.id }, import)
         else {
             index.setKinds(id, existing.kinds.toSet() + kinds.map { it.id })
             if (existing.imported != import)
                 setImportedRow(id, import)
         }
-        scan(id)
+        if (background) rescanInBackground(id) else scan(id, legacyLink = true)
         notifyChanged()
         return requireNotNull(folder(id))
     }
@@ -141,11 +191,18 @@ class FolderRegistry private constructor(context: Context) {
     /** Changes which kinds the folder is shared as, and rescans it. */
     fun setKinds(id: String, kinds: Set<SoundpackKind>): Folder {
         require(kinds.isNotEmpty() && servedKinds().containsAll(kinds)) { "Unsupported kinds $kinds" }
-        requireNotNull(index.folder(id)) { "No folder $id" }
-        index.setKinds(id, kinds.map { it.id })
+        val existing = requireNotNull(index.folder(id)) { "No folder $id" }.kinds
+        kinds.filter { it.id !in existing }.forEach { types.assign(id, requireNotNull(kind(it.id))) }
+        index.setKinds(id, existing.filter { old -> kinds.any { it.id == old } } + kinds.map { it.id }.filter { it !in existing })
         scan(id)
         notifyChanged()
         return requireNotNull(folder(id))
+    }
+
+    fun applyRules(id: String, kinds: Set<SoundpackKind>): Folder {
+        require(kinds.isNotEmpty() && servedKinds().containsAll(kinds))
+        kinds.forEach { types.assign(id, requireNotNull(kind(it.id))) }
+        return setKinds(id, kinds)
     }
 
     /** Stops using the folder as [kind]; the folder is removed when no kind is left. */
@@ -198,7 +255,14 @@ class FolderRegistry private constructor(context: Context) {
         return changed.mapNotNull { folder(it) }
     }
 
-    fun rescanInBackground(id: String? = null) = executor.execute {
+    fun rescanInBackground(id: String? = null) {
+        if (!queued.add(id.orEmpty())) return
+        executor.execute {
+            try { runRescan(id) } finally { queued.remove(id.orEmpty()) }
+        }
+    }
+
+    private fun runRescan(id: String?) {
         try {
             rescan(id)
         } catch (e: Exception) {
@@ -233,6 +297,7 @@ class FolderRegistry private constructor(context: Context) {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) = listener()
         }
+        universal?.let { context.contentResolver.registerContentObserver(packsUri(it), true, observer) }
         served.forEach { (_, authority) -> context.contentResolver.registerContentObserver(packsUri(authority), true, observer) }
         typesAuthority?.let { authority ->
             context.contentResolver.registerContentObserver(
@@ -257,16 +322,28 @@ class FolderRegistry private constructor(context: Context) {
             initialUri?.let { putExtra(EXTRA_INITIAL_URI, it) }
         }
 
-    /** "Share with Soundpack Manager" (§3.9): hands this folder's grant to the hub, which asks
-     * the user which kinds to share it as. Null when the hub is not installed, or when this app
-     * is the hub. Start it with startActivity; the hub keeps its own grant from then on (S6),
-     * and the folder keeps its pack id, so it appears once in catalogs. */
+    /** Reauthorize only this tree. Preserve the original assignments and storage mode. */
+    fun restoreAccessIntent(folder: Folder): Intent {
+        val initial = DocumentsContract.buildDocumentUri(requireNotNull(folder.treeUri.authority),
+            DocumentsContract.getTreeDocumentId(folder.treeUri))
+        return pickFolderIntent(folder.kinds, folder.imported, initial).putExtra(EXTRA_RESTORE, folder.id)
+    }
+
+    fun restoreAccess(id: String, tree: Uri): Folder {
+        val current = synchronized(scanLock) {
+            val original = requireNotNull(folder(id)) { "This folder was unlinked." }
+            require(tree == original.treeUri) { "Choose the original folder to restore access." }
+            context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            original
+        }
+        rescanInBackground(id)
+        return current
+    }
+
+    /** Offer an explicit receiver or chooser. Only the selected hub gets the tree grant. */
     fun shareWithHubIntent(id: String): Intent? {
-        if (context.packageName == SoundpackContract.Hub.PACKAGE)
-            return null
         val folder = folder(id) ?: return null
         val intent = Intent(SoundpackContract.Hub.ACTION_SHARE_FOLDER).apply {
-            setPackage(SoundpackContract.Hub.PACKAGE)
             // In the ClipData rather than the data, so the intent matches the hub's filter
             // without a MIME type; grants cover ClipData URIs too. PREFIX is needed (S6).
             clipData = ClipData.newRawUri(folder.displayName, folder.treeUri)
@@ -275,22 +352,63 @@ class FolderRegistry private constructor(context: Context) {
                 Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
         }
         @Suppress("DEPRECATION")
-        return intent.takeIf { context.packageManager.resolveActivity(it, 0) != null }
+        val choices = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .map { it.activityInfo }.filter { it.exported && it.packageName != context.packageName }
+            .map { Intent(intent).setClassName(it.packageName, it.name) }
+        return when (choices.size) {
+            0 -> null
+            1 -> choices.first()
+            else -> Intent.createChooser(choices.first(), "Share folder with").apply {
+                putExtra(Intent.EXTRA_INITIAL_INTENTS, choices.drop(1).toTypedArray())
+            }
+        }
     }
 
     /** Returns true when the folder's content or availability changed. */
-    private fun scan(id: String): Boolean = synchronized(scanLock) {
+    private fun scan(id: String, legacyLink: Boolean = false): Boolean = synchronized(scanLock) {
         val row = index.folder(id) ?: return false
         val tree = Uri.parse(row.treeUri)
         val now = System.currentTimeMillis()
         try {
-            val scan = scanner.scan(tree).also { walks.incrementAndGet() }
+            progress[id] = "Scanning…"
+            val rules = row.kinds.mapNotNull { kind(it) }.associateWith {
+                if (universal != null) types.assignment(id, it) else org.androidaudioplugin.soundpack.ResourceType.from(it)
+            }
+            val kinds = rules.map { (k, rule) -> k.withPresentation(filePatterns = rule.patterns) }
+            val first = if (universal != null && row.revision == 0L) Partial().also { partial[id] = it } else null
+            fun matches(k: SoundpackKind, file: FolderIndex.FileRow): Boolean {
+                val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(PackPath.extension(file.path))
+                return rules.getValue(k).formatMatches(file.path, mime)
+            }
+            notifyChanged()
+            var count = 0
+            val scan = scanner.scan(tree) { batch ->
+                count += batch.size
+                progress[id] = "Scanning · $count files"
+                if (first != null) for (file in batch) {
+                    first.files[file.path] = file
+                    val ids = kinds.filter { matches(it, file) }.map { it.id }.toSet()
+                    if (ids.isNotEmpty()) first.entries[file.path] = ids
+                }
+                if (first != null && (count == 1 || count % 1024 < 128)) notifyChanged()
+            }.also { walks.incrementAndGet() }
             scannedInProcess += id
-            val kinds = row.kinds.mapNotNull { kind(it) }
-            val previousFiles = index.files(id).associateBy { it.path }
+            val previousFiles by lazy { index.files(id).associateBy { it.path } }
             // The stored hash ends with the kinds that scan covered, with their file types.
             val previouslyScanned = index.contentHash(id)?.substringAfter('|', "")?.split(' ')?.toSet().orEmpty()
             val entries = kinds.flatMap { kind ->
+                // V1's synchronous link API promised preset rows. Never invoke that reader
+                // from a V2 link or refresh. Keep old rows solely for unchanged V1 files.
+                if (universal != null && !(legacyLink && kind == SoundpackKind.SF2)) {
+                    val old = if (kind == SoundpackKind.SF2) index.entries(id, kind.id)
+                        .filter { it.metadata != null }.associateBy { it.path } else emptyMap()
+                    return@flatMap scan.files.filter { matches(kind, it) }.map { file ->
+                        val cached = old[file.path]?.takeIf {
+                            previousFiles[file.path]?.let { it.size == file.size && it.lastModified == file.lastModified } == true
+                        }
+                        cached ?: FolderIndex.EntryRow(kind.id, file.path, PackPath.stem(file.path), PackPath.parent(file.path), null)
+                    }
+                }
                 if (scanToken(kind) !in previouslyScanned)
                     return@flatMap scanner.entries(tree, kind, scan.files)
                 val previous = index.entries(id, kind.id).associateBy { it.path }
@@ -300,9 +418,14 @@ class FolderRegistry private constructor(context: Context) {
                 }
                 unchanged.mapNotNull { previous[it.path] } + scanner.entries(tree, kind, changed)
             }
-            val hash = scan.contentHash + "|" + kinds.map { scanToken(it) }.sorted().joinToString(" ")
+            val mime = rules.filterValues { it.mimeTypes.isNotEmpty() }.map { (k, v) ->
+                k.id + ":" + v.mimeTypes.sorted().joinToString(",")
+            }.sorted().joinToString(";")
+            val hash = scan.contentHash + mime + "|" + kinds.map { scanToken(it) }.sorted().joinToString(" ")
             val changed = index.replaceContent(id, scan.displayName, scan.files, entries, hash, now) || row.scanError != null
             if (row.imported && index.folder(id) != null) {
+                progress[id] = "Copying · $count files"
+                notifyChanged()
                 val result = imports.sync(id, tree, servedFiles(kinds, scan.files, entries))
                 index.setImportError(id, result.error)
                 if (result.copied > 0)
@@ -313,6 +436,11 @@ class FolderRegistry private constructor(context: Context) {
             Log.w(LOG_TAG, "Cannot scan ${row.displayName}: ${e.message}")
             index.setScanError(id, e.message ?: e.javaClass.simpleName, now)
             row.scanError == null
+        } finally {
+            scannedInProcess += id
+            partial.remove(id)
+            progress.remove(id)
+            notifyChanged()
         }
     }
 
@@ -328,6 +456,7 @@ class FolderRegistry private constructor(context: Context) {
         kind.id + ":" + Integer.toHexString((kind.filePatterns.joinToString("\n") + kind.readScope).hashCode())
 
     private fun notifyChanged() {
+        universal?.let { context.contentResolver.notifyChange(packsUri(it), null) }
         served.forEach { (_, authority) -> context.contentResolver.notifyChange(packsUri(authority), null) }
         typesAuthority?.let { authority ->
             val root = Uri.Builder().scheme("content").authority(authority).appendPath(SoundpackContract.Types.PATH).build()
@@ -346,6 +475,7 @@ class FolderRegistry private constructor(context: Context) {
         imported, importError)
 
     companion object {
+        internal const val EXTRA_RESTORE = "org.androidaudioplugin.soundpack.host.extra.RESTORE"
         const val EXTRA_KINDS = "org.androidaudioplugin.soundpack.host.extra.KINDS"
         const val EXTRA_INITIAL_URI = "org.androidaudioplugin.soundpack.host.extra.INITIAL_URI"
         /** Boolean: import (copy) the folder rather than use it in place. */

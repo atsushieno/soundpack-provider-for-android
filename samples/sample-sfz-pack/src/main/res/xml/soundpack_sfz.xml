@@ -3,6 +3,9 @@
      main.sfz is an entry; the include and the sample are pack resources. -->
 <packs>
     <pack
+        namespace="org.androidaudioplugin.soundpack.sample"
+        kind="sfz"
+        wholeTree="true"
         id="org.androidaudioplugin.soundpack.sample.sine"
         label="Sample Sine (SFZ)"
         revision="1"

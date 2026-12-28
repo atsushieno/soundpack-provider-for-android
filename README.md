@@ -1,38 +1,33 @@
 # soundpack-provider-for-android
 
-A Soundpack Manager app and libraries that give Android audio apps uniform, read-only
-access to sound content outside the app: SFZ, SF2 and JSFX packs published by other apps,
-and folders the user put on the device.
+Android libraries and an optional Soundpack Manager for publishing and reading
+sound resources across apps. A DAW can read a V2 provider directly, use its own
+private folders, or work with multiple independent hubs. Existing per-kind
+providers remain accessible through the V1 adapter.
 
-Status:
-
-- **Phase 0** (platform spikes): done.
-- **Phase 1** (contract, provider SDK, client, test kit): done and passing on devices,
-  including the ported vpo3 and salamander.
-- **Phase 2** (host core, embedded folder mode): its gate passes, so apps can link their own
-  folders.
-- **Phase 3** (the Soundpack Manager hub): its gate passes. Folders shared in the hub reach
-  every soundpack app, with no connect step (D5).
-- **Phase 4** (aap-lv2-sfizz on these libraries, with vpo3 and salamander): its gate passes
-  on the Galaxy Tab, except the external host check. That one waits for sfizz to move to
-  aap-core 0.12, because hosts built on 0.12 crash sfizz 0.11.2's plugin service.
-
-- [Soundpack V2 design](docs/DESIGN.md) and [management UI concepts](docs/DESIGN.md#reusable-resource-management-ui)
+- [Soundpack V2 design](docs/DESIGN.md) and [device screenshots](docs/DESIGN.md#reusable-resource-management-ui)
 - [Implementation and migration plan](docs/PLAN.md)
 - [Archived V1 survey, decisions and measurements](docs/PLAN_V1.md)
 - [docs/spikes.md](docs/spikes.md): the Phase 0 spike runbook and results.
+
+| Manage a shared folder | Embed the Manager in another app | Browse a linked SoundFont |
+| --- | --- | --- |
+| <img src="docs/images/manager-add-folder.png" width="220" alt="Manager sharing an SFZ folder"> | <img src="docs/images/native-panel-folder.png" width="300" alt="Native sample hosting the Manager panel on a Galaxy Tab"> | <img src="docs/images/embedded-client-soundfont.png" width="220" alt="A client displaying the Sine Lead and Sine Pad presets"> |
+
+See the [folder grant and import walkthrough](docs/DESIGN.md#from-folder-selection-to-a-playable-resource)
+for the handoff between the client, Android and the provider.
 
 ## Modules
 
 | Module | What it is |
 | --- | --- |
-| `soundpack-contract` | Kinds, content URI layout, columns, `commons-soundpack://` identities, path rules, SF2 preset reader, SFZ reference scanner. Pure Kotlin. |
-| `soundpack-provider-sdk` | `SoundpackProvider` base class, and `AssetPackProvider` for packs shipped as APK assets (`SfzAssetPackProvider`, `Sf2AssetPackProvider`, `JsfxAssetPackProvider`). |
-| `soundpack-client` | `SoundpackClient`: discovery, catalog (and a live `Flow`), opening saved identities, prefetching an instrument's files (`PackSession.prefetch`), `materialize` for path-only engines. |
+| `soundpack-contract` | V2 discovery, filters, types, content URI layout, columns, `commons-soundpack://` identities, path rules, SF2 preset reader, SFZ reference scanner. Pure Kotlin. |
+| `soundpack-provider-sdk` | Universal and V1 provider base classes, APK asset publishing and named metadata readers. |
+| `soundpack-client` | `SoundpackBrowser` for V2 and V1, plus the original `SoundpackClient` for V1 discovery, catalog (and a live `Flow`), opening saved identities, prefetching an instrument's files (`PackSession.prefetch`), `materialize` for path-only engines. |
 | `soundpack-native` | The C API for native engines (`soundpack.h`, `soundpack_host.h`), as a prefab package: entries with their metadata, sessions with file descriptors, mappings and prefetch, `materialize`, and linked folders. Pure C, so it needs no C++ runtime. |
-| `soundpack-testkit` | `ProviderConformance`, to check any provider from a device test. |
-| `soundpack-host-core` | Linked folders without any UI toolkit: `FolderRegistry`, the folder index, `Local{Sfz,Sf2,Jsfx}FolderProvider`, and a picker activity that links in one step. |
-| `soundpack-host-ui` | Optional Compose folder management: `SoundpackFoldersScreen` / `SoundpackFoldersActivity`. |
+| `soundpack-testkit` | `ProviderConformance` for V1 and `UniversalConformance` for V2, with controllable test providers. |
+| `soundpack-host-core` | Linked folders without any UI toolkit: `FolderRegistry`, the folder index, `UniversalFolderProvider`, and a picker activity that links in one step. |
+| `soundpack-host-ui` | Optional Compose folder management: `SoundpackFoldersScreen` / `SoundpackFoldersActivity` and the optional panel service. |
 | `soundpack-ui-compose` | `SoundpackPicker`: every readable pack's entries as a tree. |
 | `app` | The Soundpack Manager (`org.androidaudioplugin.soundpack.manager`): folders shared with every soundpack app. |
 | `samples/` | One small pack APK per kind; `embedded-client`, an app with its own folders that also reads the hub; and `native-client`, which uses the C API from C++. |
@@ -53,6 +48,24 @@ The device tests read the sample packs through Binder, so install those first:
 ```sh
 ./gradlew :soundpack-client:connectedDebugAndroidTest
 ```
+
+To exercise the embedded panel, install the Manager and use an unlocked phone
+with an English system picker. This test rotates the sample activity, opens the
+picker and cancels without granting access.
+
+```sh
+./gradlew :app:installDebug :samples:native-client:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=org.androidaudioplugin.soundpack.sample.nativeclient.PanelUiTest#visiblePanelAndPicker \
+  -Pandroid.testInstrumentationRunnerArguments.panelUi=true
+```
+
+To verify a real folder grant, put the sample `Sines.sf2` alone in a test folder
+and link it through the Manager panel. Run the same command with
+`PanelUiTest#readLinkedSoundFont` and
+`-Pandroid.testInstrumentationRunnerArguments.panelPackId=<saf-id>` in place
+of the class suffix and `panelUi` argument. Use the pack ID reported by
+`/packs`. The test compares the bytes and checks that the native sample has no
+persisted grant for that folder.
 
 The embedded-folder tests drive the system folder picker (in English) and create a
 20,000-file fixture in `/sdcard/Music/SoundpackLargeTest`. The fixture is kept between runs,
@@ -86,57 +99,62 @@ through the system folder picker (in English):
 ./gradlew :samples:embedded-client:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.allowHubUninstall=true
 ```
 
-## Resource types
+## Browse with Kotlin
 
-Every kind of content is a resource type, with a label, a description and file types
-(wildcards such as `*.sfz`). The defaults are SFZ, SF2, JSFX and "AAP Sample"
-(`hostsample`, `*.wav`, for AAP hosts to play through a plugin). In the Soundpack Manager's
-Types tab, users edit them and add their own, for an app with a format of its own. An added
-type is served by the Manager's types provider (`<package>.soundpack.types`, action
-`org.androidaudioplugin.soundpack.types.V1`). An app finds it by file type with
-`SoundpackTypes.withFileType(context, "*.inst")`, then reads it with `SoundpackClient` like any
-kind. Its id comes from its label and never changes.
+Use the client library on an IO thread. Observe each source independently and
+replace that source's pages when it changes. This example selects loops that
+also carry the sample tag.
 
-## Reading the Soundpack Manager's folders
+```kotlin
+val browser = SoundpackBrowser(context)
+val updates = browser.observe { source ->
+    browser.packs(source).flatMap { pack ->
+        browser.entries(pack, EntryQuery(usage = setOf("sample", "loop"), limit = 50))
+    }
+}
+```
 
-The hub's providers are discovered and read like any pack: there is no connect step. A folder
-the user shares in the Soundpack Manager reaches every soundpack app, as the kinds the user
-confirms there.
+Each update has a source, a value or a failure. Use the next offset for another
+page. A loading pack can already have usable entries. Save the selected item's
+`identity.format()` and restore with `browser.open(identity)`. The
+`PackSession` reads an entry independently of the full file list. Close the
+session and its file descriptors after use.
 
-## Where setup happens
+For a SoundFont, list `browser.metadataProviders(pack)` and optionally collect
+`browser.metadataFlow(item, "sf2.presets")`. A filename is enough to open
+the SoundFont in a client that parses it itself. The Compose `SoundpackPicker`
+overload accepts a browser and an `EntryQuery`.
 
-In the plugin UI, because DAWs only open the plugin UI. Do not add soundpack setup to the
-plugin app's own activities. The plugin UI opens the folder screen (`SoundpackFoldersActivity`)
-with `FLAG_ACTIVITY_NEW_TASK`, as AAP Sfizz's "SFZ folders" button does.
+## Folders and types
 
-On Android 14+, Android blocks activity starts from a plugin UI embedded in another app's
-window (docs/spikes.md, S5). These libraries do not ask hosts to lift that.
-
-## Letting users link their own folders
-
-Depend on `soundpack-host-core` (and `soundpack-host-ui` for the Compose screen). Declare a
-private provider for each kind you use; it must not be exported:
+Depend on `soundpack-host-core` and declare one private endpoint for all types.
 
 ```xml
 <provider
-    android:name="org.androidaudioplugin.soundpack.host.LocalSfzFolderProvider"
-    android:authorities="${applicationId}.soundpack.local.sfz"
+    android:name="org.androidaudioplugin.soundpack.host.UniversalFolderProvider"
+    android:authorities="${applicationId}.soundpack.local"
     android:exported="false" />
 ```
 
-`SoundpackClient` then finds these folders next to installed packs. The user chooses the kind
-first and then picks a folder for it; nothing is guessed from the folder's content. Each folder
-is either imported, copied into the app's storage so that it loads like an installed pack and
-works without the folder, or used in place through SAF, which takes no storage but loads
-slower. To add folders, use one of:
+`FolderRegistry.link(tree, kinds, import)` persists a picker grant and queues
+discovery. Use `add` for the original blocking workflow. To [restore a revoked grant](docs/DESIGN.md#recovering-folder-access),
+launch `FolderRegistry.restoreAccessIntent(folder)`. Storage can be in place
+or an offline copy. Assignment rules retain their original patterns, MIME types
+and usage tags until the user applies the new rules. A whole-tree assignment
+includes dependencies and all other non-hidden files in the folder.
 
-- `FolderRegistry.pickFolderIntent(kinds, import)`, which picks and links in one step without
-  Compose;
-- `SoundpackFoldersActivity`, the Compose folder screen, one kind at a time;
-- `FolderRegistry` directly from your own UI: `add(tree, kinds, import)`, `setImported`,
-  `removeKind`, `remove`, `rescan`.
+`soundpack-host-ui` provides `SoundpackFoldersScreen` and
+`SoundpackFoldersActivity`. For remote management, see the service and
+activity declarations in [the Manager manifest](app/src/main/AndroidManifest.xml).
+A foreground Android client resolves `ManagementTarget.resolve(context, source)`
+on an IO thread and adds `ManagementPanel(activity, target, onUnavailable)` to
+its layout when a service is available. The provider owns the picker and grant.
+Use `target.launch(activity)` when only an activity is available. The native
+sample demonstrates both options without Compose.
 
-The first two start activities; see "Where setup happens".
+The Manager's Exports tab accepts an individual document exported by another
+app. Confirm the published filename and resource type to create a shared offline
+copy. Remove it in the same tab. The original URI stays out of the catalog.
 
 ## From native code
 
@@ -149,31 +167,45 @@ target_link_libraries(your-engine PRIVATE soundpack-native::soundpack)
 
 Call `soundpack_init()` once, from a thread that has a `JNIEnv` (JUCE apps pass
 `juce::getEnv()` and `juce::getAppContext()`). Every call may block on IPC, so never call one
-from an audio thread. `soundpack_list_entries("sf2")` lists entries from every source, with the
-metadata the index holds (SF2 presets, for example), so listing opens no files.
-`soundpack_open()` takes a saved identity, and `soundpack_session_map()` maps one of its files
-read-only. For linked folders, `soundpack_host.h` links (`soundpack_host_add_folder`) or imports
-(`soundpack_host_import_folder`) a tree URI that the app already holds a grant for, so the app
-keeps its own folder picker. `samples/native-client` uses all of it.
+from an audio thread. Use `soundpack_query` with UTF-8 JSON and release the
+result with `soundpack_query_free`. Query `{"op":"sources"}`, then pass an
+`authority` to `packs` or `types`. Add `pack_id` for `entries`,
+`metadata-providers` or `metadata`. The header documents the additional filters.
+`soundpack_open` resolves a saved identity and `soundpack_session_map` maps
+one file. The original `soundpack_list_entries` API remains available for V1.
+Use `soundpack_host.h` to register folders from native clients.
 
 ## Publishing a pack
 
-Depend on `soundpack-provider-sdk`, keep the pack's assets uncompressed, and declare a
-provider for its kind. For example, an SFZ pack (see `samples/sample-sfz-pack`):
+Depend on `soundpack-provider-sdk`, keep assets uncompressed and declare a
+single provider. See [the SFZ example](samples/sample-sfz-pack/src/main/AndroidManifest.xml)
+for dual publication.
 
 ```xml
 <provider
-    android:name="org.androidaudioplugin.soundpack.sdk.SfzAssetPackProvider"
-    android:authorities="${applicationId}.soundpack.sfz"
+    android:name="org.androidaudioplugin.soundpack.sdk.UniversalAssetProvider"
+    android:authorities="${applicationId}.soundpack"
     android:exported="true">
     <intent-filter>
-        <action android:name="org.androidaudioplugin.soundpack.sfz.V1" />
+        <action android:name="org.androidaudioplugin.soundpack.V2" />
     </intent-filter>
-    <meta-data
-        android:name="org.androidaudioplugin.soundpack#Packs"
+    <meta-data android:name="org.androidaudioplugin.soundpack#Packs"
         android:resource="@xml/soundpack_sfz" />
 </provider>
 ```
 
-This example uses the V1 contract. See [V2 discovery](docs/DESIGN.md#discover-providers)
-for the universal provider design.
+```xml
+<packs>
+    <pack namespace="org.example" id="org.example.studio" revision="1"
+        label="Studio" assetRoot="studio" kind="sfz" wholeTree="true">
+        <entry path="Strings/main.sfz" />
+        <entries pattern="Loops/*.wav" kind="sample" usage="sample loop" />
+    </pack>
+</packs>
+```
+
+Include `wholeTree` only for a deliberately shared dependency tree. Set a stable
+namespace independent of the application ID. Declare `org.androidaudioplugin.soundpack#Replaces`
+on the V2 provider only for fully mirrored legacy authorities. Its value lists
+space-separated suffixes after `.soundpack.`, for example `sfz sf2 types`.
+Omit any suffix with independent V1 content.

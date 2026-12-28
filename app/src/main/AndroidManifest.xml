@@ -22,9 +22,24 @@
             </intent-filter>
         </activity>
 
-        <!-- One provider per kind (docs/PLAN.md §3.2), discoverable by its action. Like a pack
-             app's provider, every app can read it: sharing a folder here publishes it to every
-             soundpack app. -->
+        <activity android:name="org.androidaudioplugin.soundpack.host.ui.ManagementActivity" android:exported="true" />
+        <service android:name="org.androidaudioplugin.soundpack.host.ui.ManagementViewService" android:exported="true" />
+
+        <provider
+            android:name=".ManagerProvider"
+            android:authorities="${applicationId}.soundpack"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.androidaudioplugin.soundpack.V2" />
+            </intent-filter>
+            <meta-data android:name="managementService"
+                android:value="${applicationId}/org.androidaudioplugin.soundpack.host.ui.ManagementViewService" />
+            <meta-data android:name="managementActivity"
+                android:value="${applicationId}/org.androidaudioplugin.soundpack.host.ui.ManagementActivity" />
+            <meta-data android:name="org.androidaudioplugin.soundpack#Replaces" android:value="sf2 sfz jsfx hostsample types" />
+        </provider>
+
+        <!-- Compatibility views for existing V1 clients. -->
         <provider
             android:name="org.androidaudioplugin.soundpack.host.SfzFolderProvider"
             android:authorities="${applicationId}.soundpack.sfz"

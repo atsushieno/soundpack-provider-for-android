@@ -3,6 +3,9 @@
      import, served as a pack file. -->
 <packs>
     <pack
+        namespace="org.androidaudioplugin.soundpack.sample"
+        kind="jsfx"
+        wholeTree="true"
         id="org.androidaudioplugin.soundpack.sample.effects"
         label="Sample Effects (JSFX)"
         revision="1"

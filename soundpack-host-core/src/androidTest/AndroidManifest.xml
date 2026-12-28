@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider android:name="org.androidaudioplugin.soundpack.host.UniversalFolderProvider"
+            android:authorities="${applicationId}.soundpack.local" android:exported="false" />
+        <provider android:name="org.androidaudioplugin.soundpack.host.TestTree"
+            android:authorities="${applicationId}.tree" android:grantUriPermissions="true"
+            android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS" />
+    </application>
+</manifest>

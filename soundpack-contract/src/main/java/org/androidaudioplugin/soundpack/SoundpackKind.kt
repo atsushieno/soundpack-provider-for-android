@@ -1,9 +1,7 @@
 package org.androidaudioplugin.soundpack
 
-/** A kind of content, or resource type. Each built-in or app-declared kind has its own
- * discovery action and its own provider authority, so content of different kinds never shares
- * a provider, and grants never cross kinds (docs/PLAN.md §3.2). Kinds the user defines in the
- * Soundpack Manager are served together through [SoundpackContract.Types].
+/** Stable identity kind and legacy V1 discovery settings. V2 endpoints can combine many
+ * kinds and expose editable [ResourceType] selections over their entries.
  *
  * Kinds are equal when their ids are: the label, file types and description are presentation,
  * and the user may edit them. */
@@ -75,8 +73,8 @@ class SoundpackKind(
             "Effects for JSFX hosts such as uapmd. The whole folder is served, so imports and data files can be next to the effects.")
 
         /** Audio an AAP host plays through a plugin to try it (aap-core#165). */
-        val HOST_SAMPLE = SoundpackKind("hostsample", ReadScope.ENTRIES_ONLY, "AAP Sample", listOf("*.wav"),
-            "Audio that AAP hosts play through a plugin to try it out.")
+        val HOST_SAMPLE = SoundpackKind("hostsample", ReadScope.ENTRIES_ONLY, "Host Sample", listOf("*.wav"),
+            "Songs or excerpts used to audition an effect in a host. Match other audio formats by editing this type.")
 
         val BUILT_IN = listOf(SFZ, SF2, JSFX, HOST_SAMPLE)
 

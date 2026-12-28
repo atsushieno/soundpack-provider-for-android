@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adapted from aap-core/docs/images/logo.svg. See assets/aap-logo-LICENSE.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+
+    <!-- Center the 512-unit AAP artwork in the adaptive icon's 72dp viewport. -->
+    <group android:translateX="128" android:translateY="128">
+        <path
+            android:pathData="M126,156h22 M126,356h22 M364,156h22 M364,356h22"
+            android:strokeColor="#66FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="10" />
+        <path
+            android:pathData="M148,156h0.01 M148,356h0.01 M364,156h0.01 M364,356h0.01"
+            android:strokeColor="#B3FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="10" />
+
+        <!-- MIDI and audio ports -->
+        <path
+            android:pathData="M64,126h52a10,10 0,0 1,10 10v40a10,10 0,0 1,-10 10h-52a10,10 0,0 1,-10 -10v-40a10,10 0,0 1,10 -10z
+                              M64,326h52a10,10 0,0 1,10 10v40a10,10 0,0 1,-10 10h-52a10,10 0,0 1,-10 -10v-40a10,10 0,0 1,10 -10z"
+            android:strokeColor="#80FFFFFF"
+            android:strokeWidth="1.5">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="54" android:endX="126"
+                    android:startColor="#1FFFFFFF" android:centerColor="#47FFFFFF" android:endColor="#1FFFFFFF" />
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M396,126h52a10,10 0,0 1,10 10v40a10,10 0,0 1,-10 10h-52a10,10 0,0 1,-10 -10v-40a10,10 0,0 1,10 -10z
+                              M396,326h52a10,10 0,0 1,10 10v40a10,10 0,0 1,-10 10h-52a10,10 0,0 1,-10 -10v-40a10,10 0,0 1,10 -10z"
+            android:strokeColor="#80FFFFFF"
+            android:strokeWidth="1.5">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="386" android:endX="458"
+                    android:startColor="#1FFFFFFF" android:centerColor="#47FFFFFF" android:endColor="#1FFFFFFF" />
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M93,140h3v28h-3z M74.66,171.76a11,7 -20,1 1,20.68 -7.52a11,7 -20,1 1,-20.68 7.52z
+                              M425,140h3v28h-3z M406.66,171.76a11,7 -20,1 1,20.68 -7.52a11,7 -20,1 1,-20.68 7.52z" />
+        <path
+            android:pathData="M96,140q14,4 11,14 M428,140q14,4 11,14
+                              M70,351v10 M77,345v22 M84,354v4 M91,348v16 M98,352v8 M105,346v20 M112,350v12
+                              M402,351v10 M409,345v22 M416,354v4 M423,348v16 M430,352v8 M437,346v20 M444,350v12"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFF" />
+
+        <!-- Translucent plug-in panel -->
+        <path
+            android:pathData="M168,116h176a20,20 0,0 1,20 20v240a20,20 0,0 1,-20 20h-176a20,20 0,0 1,-20 -20v-240a20,20 0,0 1,20 -20z"
+            android:strokeColor="#8CFFFFFF"
+            android:strokeWidth="2.5">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="148" android:endX="364"
+                    android:startColor="#1FFFFFFF" android:centerColor="#47FFFFFF" android:endColor="#1FFFFFFF" />
+            </aapt:attr>
+        </path>
+
+        <!-- Leave the eyes and jack bands open so they also work in themed icons. -->
+        <group android:translateX="256" android:translateY="308">
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M-70,10A70,70 0,0 1,70 10Z
+                                  M-32,-24a6,6 0,1 0,12 0a6,6 0,1 0,-12 0Z
+                                  M20,-24a6,6 0,1 0,12 0a6,6 0,1 0,-12 0Z" />
+            <group android:rotation="-35">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M-11,-128l4,-12h14l4,12v12h-22z M-11,-111h22v13h-22z M-11,-93h22v23h-22z" />
+            </group>
+            <group android:rotation="35">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M-11,-128l4,-12h14l4,12v12h-22z M-11,-111h22v13h-22z M-11,-93h22v23h-22z" />
+            </group>
+        </group>
+    </group>
+</vector>

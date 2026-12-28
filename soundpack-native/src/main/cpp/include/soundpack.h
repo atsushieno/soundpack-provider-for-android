@@ -24,6 +24,15 @@ int soundpack_init(JNIEnv* env, jobject context);
 /* The message of the last failure on this thread, or "" if none. */
 const char* soundpack_last_error(void);
 
+/* V2 JSON request, UTF-8 array result. Call soundpack_query_free on success.
+ * Start with {"op":"sources"}. Specify authority for "packs" and "types", and
+ * also pack_id for "entries", "metadata-providers" and "metadata". Pass kind
+ * from packs when present. Entries accepts limit, offset, path, type and
+ * arrays usage, extension and mime. Metadata requires path and name. Retry
+ * pending results asynchronously. See docs/DESIGN.md for row fields. */
+char* soundpack_query(const char* request);
+void soundpack_query_free(char* response);
+
 /* Writes the identity of [entry_path] in pack [pack_id] of [kind] into [out]: what
  * soundpack_entry_identity() gives for that entry, without the provider hint. For a pack
  * whose id the app knows, e.g. a linked folder's (soundpack_host.h). Returns 0 on success. */

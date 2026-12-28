@@ -24,8 +24,9 @@ internal class FolderScanner(private val resolver: ContentResolver) {
         }
     }
 
-    fun scan(tree: Uri): Scan {
+    fun scan(tree: Uri, onBatch: (List<FolderIndex.FileRow>) -> Unit = {}): Scan {
         val files = mutableListOf<FolderIndex.FileRow>()
+        var emitted = 0
         val visited = HashSet<String>()
         fun walk(documentId: String, prefix: String, depth: Int) {
             if (depth > PackPath.MAX_DEPTH || !visited.add(documentId))
@@ -34,6 +35,8 @@ internal class FolderScanner(private val resolver: ContentResolver) {
             val cursor = resolver.query(children, COLUMNS, null, null, null)
                 ?: throw IOException("Cannot read the folder. Link it again.")
             cursor.use {
+                if (it.extras.getBoolean(DocumentsContract.EXTRA_LOADING) || it.extras.containsKey(DocumentsContract.EXTRA_ERROR))
+                    throw IOException("Folder listing is incomplete")
                 while (it.moveToNext()) {
                     val name = it.getString(1) ?: continue
                     // Hidden files (AppleDouble, .DS_Store, .git) are never part of a pack.
@@ -49,19 +52,21 @@ internal class FolderScanner(private val resolver: ContentResolver) {
                             throw IOException("Folder has more than $MAX_FILES files")
                         files += FolderIndex.FileRow(path, it.getString(0),
                             if (it.isNull(3)) 0 else it.getLong(3), if (it.isNull(4)) 0 else it.getLong(4))
+                        if (files.size == 1 || files.size - emitted >= 128) {
+                            onBatch(files.subList(emitted, files.size))
+                            emitted = files.size
+                        }
                     }
                 }
             }
         }
         walk(DocumentsContract.getTreeDocumentId(tree), "", 0)
-        return Scan(displayName(tree), files.sortedBy { it.path })
-    }
-
-    fun displayName(tree: Uri): String {
+        if (files.size > emitted) onBatch(files.subList(emitted, files.size))
         val root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        return runCatching {
-            resolver.query(root, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-        }.getOrNull() ?: DocumentsContract.getTreeDocumentId(tree).substringAfterLast(':').substringAfterLast('/')
+        val name = resolver.query(root, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: throw IOException("Folder disconnected")
+        return Scan(name, files.sortedBy { it.path })
     }
 
     /** The entries [kind] finds among [files], with kind-specific metadata. */

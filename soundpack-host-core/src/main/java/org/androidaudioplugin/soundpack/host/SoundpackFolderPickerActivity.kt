@@ -51,7 +51,12 @@ class SoundpackFolderPickerActivity : Activity() {
         thread(name = "soundpack-folder-link") {
             val result = try {
                 // The picker's grant is temporary until add() persists it; keep this process alive meanwhile.
-                val folder = registry.add(tree, kinds, import)
+                val restore = intent.getStringExtra(FolderRegistry.EXTRA_RESTORE)
+                val folder = when {
+                    restore != null -> registry.restoreAccess(restore, tree)
+                    intent.getBooleanExtra("background", false) -> registry.link(tree, kinds, import)
+                    else -> registry.add(tree, kinds, import)
+                }
                 Intent().setData(tree)
                     .putExtra(FolderRegistry.EXTRA_FOLDER_ID, folder.id)
                     .putExtra(FolderRegistry.EXTRA_ENTRY_COUNTS, Bundle().apply {
@@ -61,6 +66,9 @@ class SoundpackFolderPickerActivity : Activity() {
                 Intent().putExtra(FolderRegistry.EXTRA_ERROR, e.message ?: e.javaClass.simpleName)
             }
             runOnUiThread {
+                if (intent.hasExtra(FolderRegistry.EXTRA_RESTORE) && result.hasExtra(FolderRegistry.EXTRA_ERROR))
+                    android.widget.Toast.makeText(this, "Access unchanged. Select the original folder to restore access.",
+                        android.widget.Toast.LENGTH_LONG).show()
                 setResult(if (result.hasExtra(FolderRegistry.EXTRA_FOLDER_ID)) RESULT_OK else RESULT_CANCELED, result)
                 finish()
             }

@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import org.androidaudioplugin.soundpack.FilePatterns
 import org.androidaudioplugin.soundpack.SoundpackContract
 import org.androidaudioplugin.soundpack.SoundpackKind
+import org.androidaudioplugin.soundpack.ResourceType
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -32,16 +33,67 @@ class ResourceTypes private constructor(context: Context) {
         return read(KEY_EDITED).firstOrNull { it.id == id }?.let { builtIn.withPresentation(it.label, it.filePatterns, it.description) } ?: builtIn
     }
 
-    /** Whether a default type differs from how it ships. */
-    fun isEdited(id: String) = read(KEY_EDITED).any { it.id == id }
+    fun definition(kind: SoundpackKind): ResourceType = ResourceType.from(kind).copy(
+        usage = preferences.getStringSet("tags." + kind.id, setOf(kind.id))!!.toSet(),
+        mimeTypes = preferences.getStringSet("mime." + kind.id, emptySet())!!.toSet())
 
-    /** Adds a type. Files matching [filePatterns] are its entries, and every other file of its
-     * folders is served too, as an app may need what is next to them (samples next to an
-     * instrument, for example). */
-    fun add(label: String, description: String, filePatterns: List<String>): SoundpackKind {
-        val kind = SoundpackKind(newId(label), SoundpackKind.ReadScope.WHOLE_TREE, label.trim(), checked(filePatterns), description.trim())
-        write(KEY_ADDED, added() + kind)
-        return kind
+    fun setFilters(id: String, usage: Set<String>, mime: Set<String>) {
+        require(kind(id) != null && (usage + mime).none { it.isBlank() })
+        preferences.edit().putStringSet("tags.$id", usage).putStringSet("mime.$id", mime).commit()
+        synchronized(listeners) { listeners.toList() }.forEach { it() }
+    }
+
+    // A saved filter can change without changing any existing grant or assignment.
+    internal fun assign(folder: String, kind: SoundpackKind) {
+        val rule = definition(kind)
+        preferences.edit().putString("rule.$folder.${kind.id}", JSONObject()
+            .put("patterns", JSONArray(rule.patterns)).put("mime", JSONArray(rule.mimeTypes))
+            .put("tags", JSONArray(rule.usage)).toString()).commit()
+    }
+
+    internal fun assignment(folder: String, kind: SoundpackKind): ResourceType {
+        val raw = preferences.getString("rule.$folder.${kind.id}", null) ?: return ResourceType.from(kind)
+        val obj = JSONObject(raw)
+        fun list(key: String) = obj.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } }
+        return ResourceType.from(kind).copy(patterns = list("patterns"), mimeTypes = list("mime").toSet(),
+            usage = list("tags").toSet())
+    }
+
+    internal fun migrate(rows: List<FolderIndex.FolderRow>) {
+        for (row in rows) for (id in row.kinds) {
+            if (!preferences.contains("rule.${row.id}.$id")) kind(id)?.let { assign(row.id, it) }
+        }
+    }
+
+    /** Whether a default type differs from how it ships. */
+    fun isEdited(id: String): Boolean {
+        val type = kind(id) ?: return false
+        return definition(type) != ResourceType.from(type) || read(KEY_EDITED).any { it.id == id }
+    }
+
+    /** Original API for instruments with dependencies. V2 callers should specify scope. */
+    fun add(label: String, description: String, filePatterns: List<String>) =
+        add(label, description, filePatterns, SoundpackKind.ReadScope.WHOLE_TREE)
+
+    fun add(label: String, description: String, filePatterns: List<String>, scope: SoundpackKind.ReadScope) =
+        save(null, label, description, filePatterns, emptySet(), emptySet(), scope)
+
+    /** Save a V2 selection, preserving the ID and read scope of an existing type. */
+    @Synchronized
+    fun save(id: String?, label: String, description: String, patterns: List<String>,
+             usage: Set<String>, mime: Set<String>, scope: SoundpackKind.ReadScope): SoundpackKind {
+        val existing = id?.let { requireNotNull(kind(it)) }
+        val key = id ?: newId(label)
+        val rule = ResourceType(key, label.trim(), description.trim(),
+            if (patterns.isEmpty() && mime.isNotEmpty()) emptyList() else checked(patterns),
+            mime, usage.ifEmpty { setOf(key) })
+        val result = SoundpackKind(key, existing?.readScope ?: scope, rule.label, rule.patterns, rule.description)
+        val store = if (result.isBuiltIn) KEY_EDITED else KEY_ADDED
+        val list = read(store).toMutableList()
+        val position = list.indexOf(result)
+        if (position < 0) list.add(result) else list[position] = result
+        write(store, list, preferences.edit().putStringSet("tags.$key", rule.usage).putStringSet("mime.$key", mime))
+        return result
     }
 
     /** Stores [kind]'s label, description and file types; how much of a folder it serves stays. */
@@ -55,11 +107,15 @@ class ResourceTypes private constructor(context: Context) {
     }
 
     /** A default type as it ships. */
-    fun reset(id: String) = write(KEY_EDITED, read(KEY_EDITED).filter { it.id != id }.toList())
+    fun reset(id: String) {
+        preferences.edit().remove("tags.$id").remove("mime.$id").commit()
+        write(KEY_EDITED, read(KEY_EDITED).filter { it.id != id }.toList())
+    }
 
     /** Removes an added type; default types cannot be removed. */
     fun remove(id: String) {
         require(SoundpackKind.builtIn(id) == null) { "$id is a default type: reset it instead" }
+        preferences.edit().remove("tags.$id").remove("mime.$id").commit()
         write(KEY_ADDED, added().filter { it.id != id })
     }
 
@@ -96,14 +152,14 @@ class ResourceTypes private constructor(context: Context) {
         }
     }
 
-    private fun write(key: String, kinds: List<SoundpackKind>) {
+    private fun write(key: String, kinds: List<SoundpackKind>, editor: SharedPreferences.Editor = preferences.edit()) {
         val array = JSONArray()
         kinds.forEach {
             array.put(JSONObject().put("id", it.id).put("label", it.label).put("description", it.description)
                 .put("filePatterns", it.filePatterns.joinToString(" "))
                 .put("readScope", SoundpackContract.Types.readScopeValue(it.readScope)))
         }
-        preferences.edit().putString(key, array.toString()).commit()
+        editor.putString(key, array.toString()).commit()
         synchronized(listeners) { listeners.toList() }.forEach { it() }
     }
 

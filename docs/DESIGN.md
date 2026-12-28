@@ -185,13 +185,21 @@ provider API. Keep credentials and temporary download URLs private. Other hubs c
 use their own acquisition mechanisms. Service integrations and handler packaging
 can evolve independently of the protocol.
 
+<img src="images/manager-app-export.png" width="280" alt="Manager Exports tab with SF2 selected, a published filename of Sines.sf2, and Copy and share or Cancel actions">
+
+The Manager's **Exports** tab is a prototype for standalone documents. The user
+chooses an export from Android's document picker, reviews the published filename
+and selects **Copy and share**. Only the completed local copy is listed.
+
 ## Reusable resource management UI
 
-The proposed **Manage soundpacks** panel lets a DAW host the management UI
-without implementing its own controls or depending on Compose. Build one adaptive
-screen in `soundpack-host-ui` for the standalone Manager, apps that embed host core
-and remote panels. Keep the resource picker separate so selecting a sound never
-requires opening management controls. The illustrations below are design concepts.
+The Manager, embedded sample and remote panel use the same folder controls from
+`soundpack-host-ui`. The native sample hosts the panel in a plain Android view.
+Browsing and opening sounds stay independent of management.
+
+The screenshots below are from the running apps on a Pixel 11 Pro Fold and a
+Galaxy Tab. The earlier [folder concept](images/manager-folders.png) and
+[DAW concept](images/manager-embedded.png) illustrate the original design.
 
 ### Folder workflow
 
@@ -207,16 +215,45 @@ requires opening management controls. The illustrations below are design concept
    assignments or storage mode, rescanning and unlinking. Explain which local
    copies will be removed. Never delete the original folder.
 
-![Concept for adding a folder, choosing its resource type and deciding whether to import a copy](images/manager-folders.png)
-
-*Concept mockup. The standalone hub manages folders shared with soundpack clients.*
+| Shared collection in the Manager | Private collection in the embedded sample |
+| --- | --- |
+| <img src="images/manager-add-folder.png" width="285" alt="Manager add folder form with SFZ selected and a warning that the entire non-hidden tree is readable"> | <img src="images/embedded-private-folder.png" width="285" alt="Embedded sample's private folder form with SF2 selected and access restricted to matching files"> |
+| SFZ instruments can refer to samples and includes elsewhere in the tree. | A SoundFont is self-contained. The app can limit access to matching files. |
 
 ### Embedded panel
 
-![Concept for a DAW with its arrangement on the left and a soundpack management panel on the right](images/manager-embedded.png)
+The two buttons at the top of the native sample illustrate two integrations.
+**Soundpack Manager** embeds the selected provider's panel. **Open Soundpack
+Manager** launches its full-screen activity. The labels come from the installed
+provider.
 
-*Concept mockup. The DAW supplies space for the panel. The selected hub renders its
-own management controls.*
+| Folder management on a tablet | Editing a type with the keyboard open |
+| --- | --- |
+| <img src="images/native-panel-folder.png" width="345" alt="Native sample hosting the Manager with a folder list beside an SF2 import form"> | <img src="images/native-panel-editor.png" width="345" alt="Embedded editor for Drum Loops showing WAV and FLAC patterns, audio/wav MIME type, sample and loop tags and the on-screen keyboard"> |
+| The Manager renders the list and the selected folder's settings side by side. | The editor associates usage tags with file formats. The draft shown here would match loops in two formats. |
+
+#### From folder selection to a playable resource
+
+In this example a user selects **SF2** and **Use in place** in the native sample,
+then taps **Choose folder and link**. After returning to the panel the user
+switches to **Import a copy** and applies the change.
+
+| 1. Android grants the Manager access | 2. The native sample hosts the settings | 3. A different client opens the sound |
+| --- | --- | --- |
+| <img src="images/panel-folder-permission.png" width="245" alt="Android asks whether Soundpack Manager may access SoundpackV2Piano containing Sines.sf2"> | <img src="images/native-panel-import.png" width="245" alt="SoundpackV2Piano in the embedded Manager with Import a copy selected, plus Rescan and Unlink controls"> | <img src="images/embedded-client-soundfont.png" width="245" alt="Embedded sample with Sines from SoundpackV2Piano selected, a saved identity and the Sine Lead and Sine Pad presets"> |
+| The grant belongs to the provider. | The user can change storage without handing the folder to the client. | Selecting Sines requests `sf2.presets`. Browsing requires only the filename. |
+
+#### Recovering folder access
+
+<img src="images/native-panel-recovery.png" width="275" alt="Embedded folder settings reporting the source unavailable, offering Restore access and explaining offline copies">
+
+**Retry** rescans the source with the existing grant. If Android revoked access,
+**Restore access** opens the owner's picker at the original folder. A different
+folder or a canceled picker leaves the registration unchanged. Restoring the
+grant keeps the same pack ID, assigned rules and storage mode. A completed
+import remains readable while the source is unavailable.
+
+#### Ownership and session lifecycle
 
 The registry belongs to the app providing the UI. An in-process screen or a
 private service manages the client's own folders. A remote hub manages only its
@@ -252,6 +289,29 @@ itself cannot start activities, direct users to the owner's app. Avoid depending
 on background launches from the embedded service
 ([Android restrictions](https://developer.android.com/guide/components/activities/background-starts),
 [local test S5](spikes.md#s5-activity-starts-from-a-service-hosted-plugin-ui)).
+
+### Panel wire format
+
+The optional `info` keys `managementService` and `managementActivity` contain
+flattened Android component names. Resolve both against the selected authority's
+package. The client binds explicitly and exchanges Android `Message` objects via
+`Messenger`. The reply binder identifies the client. Each message carries a
+`session` long in its data bundle. Ignore replies for earlier sessions.
+
+| Message | Direction | Bundle fields in addition to `session` |
+| --- | --- | --- |
+| 1 · Connect | Client to owner | `display`, `width`, `height` as integers in display pixels, `hostToken` binder and optional `inputTransferToken` on API 35+ |
+| 2 · Attached | Owner to client | `surfacePackage` for the client's SurfaceView |
+| 3 · Resize | Client to owner | `width` and `height` in pixels |
+| 4 · Close | Client to owner | None |
+| 5 · Foreground | Owner to client | `request`, a one-shot immutable activity PendingIntent created by the owner |
+| 6 · Focus | Owner to client | None. The client requests focus for its SurfaceView. |
+
+Set `replyTo` on every client message. Only launch a foreground request when
+the selected panel is visible in an active foreground activity, the activity
+window or embedded surface holds focus, and the creator matches the provider.
+Folder picker results stay with the owner. Clients observe
+catalog changes through the normal content URIs.
 
 ## Preserve project identities
 

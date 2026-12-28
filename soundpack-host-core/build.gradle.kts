@@ -8,6 +8,7 @@ android {
     namespace = "org.androidaudioplugin.soundpack.host"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = libs.versions.android.minSdk.get().toInt()
     }
     compileOptions {
@@ -18,4 +19,7 @@ android {
 
 dependencies {
     api(project(":soundpack-provider-sdk"))
+    androidTestImplementation(project(":soundpack-client"))
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

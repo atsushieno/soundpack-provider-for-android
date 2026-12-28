@@ -24,7 +24,7 @@ object SoundpackTypes {
     fun withFileType(context: Context, pattern: String): List<SoundpackKind> =
         list(context).filter { kind -> kind.filePatterns.any { it.equals(pattern, ignoreCase = true) } }
 
-    private fun read(context: Context, authority: String): List<SoundpackKind> =
+    internal fun read(context: Context, authority: String): List<SoundpackKind> =
         context.contentResolver.query(SoundpackClient.uri(authority, SoundpackContract.Types.listSegments()), null, null, null, null)?.use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {

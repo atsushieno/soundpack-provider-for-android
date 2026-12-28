@@ -75,7 +75,7 @@ class ShareFolderActivity : ComponentActivity() {
                             Row(Modifier.toggleable(kind in chosen, role = Role.Checkbox) { chosen = if (it) chosen + kind else chosen - kind },
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = kind in chosen, onCheckedChange = null)
-                                Text(kind.label)
+                                Text(kind.label + if (kind.readScope == SoundpackKind.ReadScope.WHOLE_TREE) " · All non-hidden files" else " · " + kind.filePatterns.joinToString())
                             }
                         }
                         Row(Modifier.selectable(!import, role = Role.RadioButton) { import = false }, verticalAlignment = Alignment.CenterVertically) {
@@ -92,7 +92,7 @@ class ShareFolderActivity : ComponentActivity() {
                                 status = if (import) "Importing… A large folder can take minutes." else "Sharing…"
                                 scope.launch {
                                     try {
-                                        withContext(Dispatchers.IO) { registry.add(tree, chosen, import) }
+                                        withContext(Dispatchers.IO) { registry.link(tree, chosen, import) }
                                         setResult(RESULT_OK)
                                         finish()
                                     } catch (e: Exception) {

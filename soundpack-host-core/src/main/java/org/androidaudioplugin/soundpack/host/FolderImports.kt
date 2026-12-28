@@ -19,13 +19,9 @@ internal class FolderImports(private val context: Context) {
 
     /** The copy of [file], if it is complete. */
     fun copyOf(folderId: String, file: FolderIndex.FileRow): File? =
-        File(directory(folderId), file.path).takeIf { it.isFile && it.length() == file.size }
+        File(directory(folderId), file.path).takeIf { it.isFile && it.length() == file.size && it.lastModified() == file.lastModified }
 
-    /** Makes the copy match [files]: deletes what is no longer served, then copies what is
-     * missing or changed, [THREADS] at a time. A file that cannot be copied is served from the
-     * folder until a later scan copies it. */
-    fun sync(folderId: String, tree: Uri, files: List<FolderIndex.FileRow>): Result {
-        val root = directory(folderId).apply { mkdirs() }
+    private fun prune(root: File, files: List<FolderIndex.FileRow>) {
         val wanted = files.associateBy { it.path }
         // Dot-files are never pack files (the scanner skips them), so they are leftover partial copies.
         root.walkBottomUp().filter { it != root }.forEach { file ->
@@ -35,9 +31,16 @@ internal class FolderImports(private val context: Context) {
             else if (file.isDirectory && file.list().isNullOrEmpty())
                 file.delete()
         }
+    }
+
+    /** Prune only after a complete copy. A source can disappear during the transfer. */
+    fun sync(folderId: String, tree: Uri, files: List<FolderIndex.FileRow>): Result {
+        val root = directory(folderId).apply { mkdirs() }
         val missing = files.filter { file -> File(root, file.path).let { !(it.isFile && it.length() == file.size && it.lastModified() == file.lastModified) } }
-        if (missing.isEmpty())
+        if (missing.isEmpty()) {
+            prune(root, files)
             return Result(0, null)
+        }
         val needed = missing.sumOf { it.size }
         if (needed > root.usableSpace)
             return Result(0, "Not enough space to import: needs ${megabytes(needed)} MB, ${megabytes(root.usableSpace)} MB free")
@@ -48,6 +51,7 @@ internal class FolderImports(private val context: Context) {
         } finally {
             pool.shutdownNow()
         }
+        if (failures.isEmpty()) prune(root, files)
         return Result(missing.size - failures.size,
             failures.firstOrNull()?.let { if (failures.size == 1) "Cannot copy $it" else "Cannot copy ${failures.size} files, e.g. $it" })
     }

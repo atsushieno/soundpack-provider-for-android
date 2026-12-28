@@ -133,3 +133,11 @@ extern "C" JNIEXPORT jint JNICALL NATIVE_CLIENT(removeFolder)(JNIEnv* env, jclas
 extern "C" JNIEXPORT jint JNICALL NATIVE_CLIENT(rescan)(JNIEnv* env, jclass, jstring id) {
     return id ? soundpack_host_rescan(text(env, id).c_str()) : soundpack_host_rescan(nullptr);
 }
+
+extern "C" JNIEXPORT jstring JNICALL NATIVE_CLIENT(query)(JNIEnv* env, jclass, jstring request) {
+    char* json = soundpack_query(text(env, request).c_str());
+    if (!json) return nullptr;
+    jstring result = env->NewStringUTF(json);
+    soundpack_query_free(json);
+    return result;
+}

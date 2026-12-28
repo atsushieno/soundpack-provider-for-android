@@ -29,10 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.androidaudioplugin.soundpack.SoundpackIdentity
-import org.androidaudioplugin.soundpack.SoundpackKind
-import org.androidaudioplugin.soundpack.client.SoundpackClient
+import org.androidaudioplugin.soundpack.client.SoundpackBrowser
+import org.androidaudioplugin.soundpack.EntryQuery
 import org.androidaudioplugin.soundpack.host.FolderRegistry
 import org.androidaudioplugin.soundpack.host.ui.SoundpackFoldersScreen
+import org.androidaudioplugin.soundpack.host.ui.TypesScreen
 import org.androidaudioplugin.soundpack.ui.SoundpackPicker
 
 /** The Soundpack Manager: folders shared with every soundpack app, a browser over everything
@@ -48,7 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val tabs = listOf("Folders", "Browse", "Types")
+private val tabs = listOf("Folders", "Browse", "Types", "Exports")
 
 @Composable
 private fun HubScreen() {
@@ -62,7 +63,8 @@ private fun HubScreen() {
         when (tab) {
             0 -> SoundpackFoldersScreen(registry)
             1 -> BrowseTab(registry)
-            else -> TypesScreen(registry)
+            2 -> TypesScreen(registry)
+            else -> ExportsScreen(registry)
         }
     }
 }
@@ -71,17 +73,16 @@ private fun HubScreen() {
 private fun BrowseTab(registry: FolderRegistry) {
     val context = LocalContext.current
     val kinds = remember { registry.servedKinds() }
-    var kind by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver<SoundpackKind, String>({ it.id }, { registry.kind(it) })) {
-        mutableStateOf(kinds.first())
-    }
-    val client = remember(kind) { SoundpackClient(context, kind) }
+    var kind by rememberSaveable { mutableStateOf<String?>(null) }
+    val browser = remember { SoundpackBrowser(context) }
     var selected by remember(kind) { mutableStateOf<SoundpackIdentity?>(null) }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Everything installed or shared here, as apps see it.", style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            kinds.forEach { FilterChip(selected = kind == it, onClick = { kind = it }, label = { Text(it.label) }) }
+            FilterChip(selected = kind == null, onClick = { kind = null }, label = { Text("All") })
+            kinds.forEach { FilterChip(selected = kind == it.id, onClick = { kind = it.id }, label = { Text(it.label) }) }
         }
-        SoundpackPicker(client, selected, onSelect = { selected = client.identityOf(it) }, Modifier.weight(1f).fillMaxWidth())
+        SoundpackPicker(browser, EntryQuery(type = kind), selected, onSelect = { selected = it.identity }, Modifier.weight(1f).fillMaxWidth())
         selected?.let { Text(it.format(), style = MaterialTheme.typography.bodySmall) }
     }
 }

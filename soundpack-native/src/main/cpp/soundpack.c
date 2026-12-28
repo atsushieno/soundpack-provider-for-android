@@ -4,6 +4,7 @@
 #include "soundpack_host.h"
 
 #include <stdarg.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,7 @@ static JavaVM* vm;
 static jclass bridge;
 static size_t entry_fields;
 static size_t folder_fields;
+static jmethodID m_session_files, m_query;
 static jmethodID m_format_identity, m_list_entries, m_open, m_session_info, m_open_fd, m_prefetch, m_close, m_materialize;
 static jmethodID m_host_folders, m_host_add_folder, m_host_remove_folder, m_host_set_kinds, m_host_rescan, m_host_set_imported;
 
@@ -185,6 +187,8 @@ int soundpack_init(JNIEnv* env, jobject context) {
     STATIC_METHOD(m_format_identity, "formatIdentity", "([B[B[B)[B")
     STATIC_METHOD(m_list_entries, "listEntries", "([B)[B")
     STATIC_METHOD(m_open, "open", "([B)Ljava/lang/Object;")
+    STATIC_METHOD(m_query, "query", "([B)[B")
+    STATIC_METHOD(m_session_files, "sessionFiles", "(Ljava/lang/Object;)[B")
     STATIC_METHOD(m_session_info, "sessionInfo", "(Ljava/lang/Object;)[B")
     STATIC_METHOD(m_open_fd, "openFd", "(Ljava/lang/Object;[B)[J")
     STATIC_METHOD(m_prefetch, "prefetch", "(Ljava/lang/Object;[B)V")
@@ -244,6 +248,24 @@ int soundpack_format_identity(const char* kind, const char* pack_id, const char*
     return result;
 }
 
+char* soundpack_query(const char* request) {
+    jni_scope scope;
+    if (!request || scope_enter(&scope)) return NULL;
+    JNIEnv* env = scope.env;
+    char* response = NULL;
+    jbyteArray result = (jbyteArray) (*env)->CallStaticObjectMethod(env, bridge, m_query, bytes_of(env, request));
+    if (!failed(env, "Querying soundpacks") && result) {
+        size_t capacity = (size_t) (*env)->GetArrayLength(env, result) + 1;
+        response = malloc(capacity);
+        if (response) copy_out(env, result, response, capacity, "Response");
+        else set_error("Out of memory");
+    }
+    scope_leave(&scope);
+    return response;
+}
+
+void soundpack_query_free(char* response) { free(response); }
+
 /* ---- Entries ---- */
 
 struct soundpack_entry_list {
@@ -292,7 +314,9 @@ void soundpack_entry_list_free(soundpack_entry_list* list) {
 
 struct soundpack_session {
     jobject session;
-    field_table info; /* the entry path, then every file path */
+    field_table info;
+    field_table files;
+    pthread_mutex_t lock;
 };
 
 soundpack_session* soundpack_open(const char* identity) {
@@ -317,6 +341,7 @@ soundpack_session* soundpack_open(const char* identity) {
         session = NULL;
         goto done;
     }
+    pthread_mutex_init(&session->lock, NULL);
     session->session = (*env)->NewGlobalRef(env, opened);
 done:
     scope_leave(&scope);
@@ -328,11 +353,23 @@ const char* soundpack_session_entry(const soundpack_session* session) {
 }
 
 size_t soundpack_session_file_count(const soundpack_session* session) {
-    return session && session->info.count ? session->info.count - 1 : 0;
+    if (!session) return 0;
+    soundpack_session* s = (soundpack_session*) session;
+    pthread_mutex_lock(&s->lock);
+    jni_scope scope;
+    if (!s->files.buffer && !scope_enter(&scope)) {
+        JNIEnv* env = scope.env;
+        jbyteArray data = (jbyteArray) (*env)->CallStaticObjectMethod(env, bridge, m_session_files, s->session);
+        if (!failed(env, "Listing files")) fields_of(env, data, &s->files);
+        scope_leave(&scope);
+    }
+    size_t count = s->files.count;
+    pthread_mutex_unlock(&s->lock);
+    return count;
 }
 
 const char* soundpack_session_file_path(const soundpack_session* session, size_t index) {
-    return index < soundpack_session_file_count(session) ? session->info.fields[index + 1] : "";
+    return index < soundpack_session_file_count(session) ? session->files.fields[index] : "";
 }
 
 int soundpack_session_prefetch(soundpack_session* session, const char* const* paths, size_t count) {
@@ -450,6 +487,8 @@ void soundpack_session_close(soundpack_session* session) {
         scope_leave(&scope);
     }
     fields_free(&session->info);
+    fields_free(&session->files);
+    pthread_mutex_destroy(&session->lock);
     free(session);
 }
 

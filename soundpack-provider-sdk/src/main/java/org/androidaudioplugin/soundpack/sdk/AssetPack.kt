@@ -23,6 +23,12 @@ class AssetPack(
     val summary: String? = null,
     val license: String? = null,
 ) {
+    /** Universal provider settings. The V1 adapter ignores these attributes. */
+    var namespace: String? = null
+    var kind: String? = null
+    var wholeTree = false
+    var usage: Set<String>? = null
+
     init {
         require(SoundpackContract.isValidPackId(id)) { "Invalid pack id: $id" }
         require(SoundpackContract.isValidRevision(revision)) { "Invalid revision: $revision" }
@@ -31,12 +37,17 @@ class AssetPack(
     }
 
     class Entry(val path: String, val label: String? = null, val group: String? = null, val scopes: List<String> = emptyList()) {
+        var kind: String? = null
+        var usage: Set<String>? = null
         init {
             require(PackPath.normalize(path) == path) { "Entry path is not normalized: $path" }
         }
     }
 
-    class EntryPattern(val glob: PackGlob, val group: String? = null, val scopes: List<String> = emptyList())
+    class EntryPattern(val glob: PackGlob, val group: String? = null, val scopes: List<String> = emptyList()) {
+        var kind: String? = null
+        var usage: Set<String>? = null
+    }
 
     companion object {
         /** Reads the `@xml/` pack declaration:
@@ -56,21 +67,28 @@ class AssetPack(
             val entries = mutableListOf<Entry>()
             val patterns = mutableListOf<EntryPattern>()
             fun attribute(name: String): String? = parser.getAttributeValue(null, name)
+            fun tags(value: String?) = value?.split(' ')?.filter(String::isNotBlank)?.toSet()
             fun scopes() = attribute("scopes")?.split(' ')?.filter { it.isNotEmpty() } ?: emptyList()
             while (true) {
                 when (parser.next()) {
                     XmlPullParser.END_DOCUMENT -> return packs
                     XmlPullParser.START_TAG -> when (parser.name) {
                         "pack" -> {
-                            current = listOf("id", "label", "revision", "assetRoot", "summary", "license")
+                            current = listOf("id", "label", "revision", "assetRoot", "summary", "license", "namespace", "kind", "usage", "wholeTree")
                                 .associateWith { attribute(it) }.toMutableMap()
                             entries.clear()
                             patterns.clear()
                         }
                         "entry" -> entries += Entry(requireNotNull(attribute("path")) { "<entry> needs path" },
-                            attribute("label"), attribute("group"), scopes())
+                            attribute("label"), attribute("group"), scopes()).apply {
+                                kind = attribute("kind")
+                                usage = tags(attribute("usage"))
+                            }
                         "entries" -> patterns += EntryPattern(PackGlob(requireNotNull(attribute("pattern")) { "<entries> needs pattern" }),
-                            attribute("group"), scopes())
+                            attribute("group"), scopes()).apply {
+                                kind = attribute("kind")
+                                usage = tags(attribute("usage"))
+                            }
                     }
                     XmlPullParser.END_TAG -> if (parser.name == "pack") {
                         val pack = requireNotNull(current)
@@ -84,7 +102,12 @@ class AssetPack(
                             entryPatterns = patterns.toList(),
                             summary = pack["summary"],
                             license = pack["license"],
-                        )
+                        ).apply {
+                            namespace = pack["namespace"]
+                            kind = pack["kind"]
+                            wholeTree = pack["wholeTree"].toBoolean()
+                            usage = tags(pack["usage"])
+                        }
                         current = null
                     }
                 }

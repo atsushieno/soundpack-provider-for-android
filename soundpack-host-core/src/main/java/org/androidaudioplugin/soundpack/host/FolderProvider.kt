@@ -28,7 +28,6 @@ import java.util.concurrent.ConcurrentHashMap
 abstract class FolderProvider(kind: SoundpackKind) : SoundpackProvider(kind) {
     private val registry by lazy { FolderRegistry.get(requireNotNull(context)) }
     private val index by lazy { FolderIndex.get(requireNotNull(context)) }
-    private val imports by lazy { FolderImports(requireNotNull(context)) }
 
     /** What file opens need from one folder, kept in memory. A local provider runs in the
      * client's process, where sfizz opens 8 files at a time, and any SQLite query on every open
@@ -102,16 +101,57 @@ abstract class FolderProvider(kind: SoundpackKind) : SoundpackProvider(kind) {
     override fun openPackFile(pack: PackRecord, path: String): AssetFileDescriptor {
         val folder = served(pack.id) ?: throw FileNotFoundException("No folder ${pack.id}")
         val file = folder.files[path] ?: throw FileNotFoundException(path)
+        return FolderOpener(requireNotNull(context)).open(folder.row, file)
+    }
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? = when (method) {
+        SoundpackContract.METHOD_RESCAN -> Bundle().also { registry.rescanInBackground(arg) }
+        else -> super.call(method, arg, extras)
+    }
+
+    private companion object {
+        /** How long a folder's cached file list is used before its stamp is read again. */
+        const val STAMP_CHECK_MILLIS = 250L
+    }
+}
+
+/** The Soundpack Manager's providers: `${applicationId}.soundpack.<kind>`, exported with the
+ * kind's discovery action, and readable by every app like a pack app's provider (§3.6). */
+class SfzFolderProvider : FolderProvider(SoundpackKind.SFZ)
+
+class Sf2FolderProvider : FolderProvider(SoundpackKind.SF2)
+
+class JsfxFolderProvider : FolderProvider(SoundpackKind.JSFX)
+
+class HostSampleFolderProvider : FolderProvider(SoundpackKind.HOST_SAMPLE)
+
+/** Declare with `android:authorities="${applicationId}.soundpack.local.sfz"` and
+ * `android:exported="false"`. */
+class LocalSfzFolderProvider : FolderProvider(SoundpackKind.SFZ)
+
+class LocalSf2FolderProvider : FolderProvider(SoundpackKind.SF2)
+
+class LocalJsfxFolderProvider : FolderProvider(SoundpackKind.JSFX)
+
+class LocalHostSampleFolderProvider : FolderProvider(SoundpackKind.HOST_SAMPLE)
+
+
+internal class FolderOpener(private val context: Context) {
+    private val imports = FolderImports(context)
+    private val MAX_STREAM_COPY = 8L shl 30
+
+    fun open(row: FolderIndex.FolderRow, file: FolderIndex.FileRow): AssetFileDescriptor {
+        val path = file.path
         // An imported file opens like an APK asset: a plain file of this app, no SAF.
-        if (folder.row.imported)
-            imports.copyOf(folder.row.id, file)?.let { copy ->
+        if (row.imported)
+            imports.copyOf(row.id, file)?.let { copy ->
                 return AssetFileDescriptor(ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY), 0, copy.length())
             }
-        val document = DocumentsContract.buildDocumentUriUsingTree(Uri.parse(folder.row.treeUri), file.documentId)
+        val document = DocumentsContract.buildDocumentUriUsingTree(Uri.parse(row.treeUri), file.documentId)
         // Open the document as this app, not with the calling client's identity.
         val token = Binder.clearCallingIdentity()
         try {
-            val afd = requireNotNull(context).contentResolver.openAssetFileDescriptor(document, "r")
+            val afd = context.contentResolver.openAssetFileDescriptor(document, "r")
                 ?: throw FileNotFoundException(path)
             return if (isRegularFile(afd)) afd else copyToCache(afd, path)
         } catch (e: SecurityException) {
@@ -121,18 +161,13 @@ abstract class FolderProvider(kind: SoundpackKind) : SoundpackProvider(kind) {
         }
     }
 
-    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? = when (method) {
-        SoundpackContract.METHOD_RESCAN -> Bundle().also { registry.rescanInBackground(arg) }
-        else -> super.call(method, arg, extras)
-    }
-
     private fun isRegularFile(afd: AssetFileDescriptor) =
         runCatching { OsConstants.S_ISREG(Os.fstat(afd.fileDescriptor).st_mode) }.getOrDefault(false)
 
     /** A cloud provider may hand out a pipe, which clients cannot map. Copy just this file and
      * serve the copy (§3.4). The copy is unlinked at once; the descriptor keeps it alive. */
     private fun copyToCache(afd: AssetFileDescriptor, path: String): AssetFileDescriptor {
-        val directory = File(requireNotNull(context).cacheDir, "soundpack-streams").apply { mkdirs() }
+        val directory = File(context.cacheDir, "soundpack-streams").apply { mkdirs() }
         val copy = File.createTempFile("stream-", ".tmp", directory)
         try {
             afd.createInputStream().use { input ->
@@ -156,29 +191,4 @@ abstract class FolderProvider(kind: SoundpackKind) : SoundpackProvider(kind) {
         }
     }
 
-    private companion object {
-        /** How long a folder's cached file list is used before its stamp is read again. */
-        const val STAMP_CHECK_MILLIS = 250L
-        const val MAX_STREAM_COPY = 8L shl 30
-    }
 }
-
-/** The Soundpack Manager's providers: `${applicationId}.soundpack.<kind>`, exported with the
- * kind's discovery action, and readable by every app like a pack app's provider (§3.6). */
-class SfzFolderProvider : FolderProvider(SoundpackKind.SFZ)
-
-class Sf2FolderProvider : FolderProvider(SoundpackKind.SF2)
-
-class JsfxFolderProvider : FolderProvider(SoundpackKind.JSFX)
-
-class HostSampleFolderProvider : FolderProvider(SoundpackKind.HOST_SAMPLE)
-
-/** Declare with `android:authorities="${applicationId}.soundpack.local.sfz"` and
- * `android:exported="false"`. */
-class LocalSfzFolderProvider : FolderProvider(SoundpackKind.SFZ)
-
-class LocalSf2FolderProvider : FolderProvider(SoundpackKind.SF2)
-
-class LocalJsfxFolderProvider : FolderProvider(SoundpackKind.JSFX)
-
-class LocalHostSampleFolderProvider : FolderProvider(SoundpackKind.HOST_SAMPLE)

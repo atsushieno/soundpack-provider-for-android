@@ -12,5 +12,17 @@
         <intent>
             <action android:name="org.androidaudioplugin.soundpack.jsfx.V1" />
         </intent>
+        <intent>
+            <action android:name="org.androidaudioplugin.soundpack.hostsample.V1" />
+        </intent>
+        <intent>
+            <action android:name="org.androidaudioplugin.soundpack.types.V1" />
+        </intent>
+        <intent>
+            <action android:name="org.androidaudioplugin.soundpack.V2" />
+        </intent>
+        <intent>
+            <action android:name="org.androidaudioplugin.soundpack.action.SHARE_FOLDER" />
+        </intent>
     </queries>
 </manifest>

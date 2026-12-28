@@ -23,8 +23,8 @@ include(":soundpack-host-core", ":soundpack-host-ui", ":soundpack-ui-compose", "
 include(":samples:sample-sfz-pack", ":samples:sample-sf2-pack", ":samples:sample-jsfx-pack")
 include(":samples:embedded-client", ":samples:native-client")
 
-// The Soundpack Manager (the hub).
-include(":app")
+// Soundpack Manager and the shared icon for the apps in this repository.
+include(":app", ":app-icon")
 
 // Phase 0 platform spikes (docs/spikes.md). Throwaway: delete them once the contract is
 // written down.

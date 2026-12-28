@@ -17,4 +17,5 @@ android {
 
 dependencies {
     api(project(":soundpack-contract"))
+    api(project(":soundpack-provider-sdk"))
 }

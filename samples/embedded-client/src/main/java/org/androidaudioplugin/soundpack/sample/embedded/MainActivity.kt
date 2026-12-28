@@ -29,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.androidaudioplugin.soundpack.SoundpackKind
 import org.androidaudioplugin.soundpack.client.Sf2Metadata
-import org.androidaudioplugin.soundpack.client.SoundpackClient
+import org.androidaudioplugin.soundpack.client.SoundpackBrowser
+import org.androidaudioplugin.soundpack.EntryQuery
 import org.androidaudioplugin.soundpack.host.FolderRegistry
 import org.androidaudioplugin.soundpack.host.ui.SoundpackFoldersActivity
 import org.androidaudioplugin.soundpack.ui.SoundpackPicker
@@ -55,8 +57,8 @@ private fun SampleScreen() {
     val context = LocalContext.current
     val registry = remember { FolderRegistry.get(context) }
     var kind by remember { mutableStateOf(SoundpackKind.SFZ) }
-    val client = remember(kind) { SoundpackClient(context, kind) }
-    var selected by remember(kind) { mutableStateOf<SoundpackClient.Entry?>(null) }
+    val browser = remember { SoundpackBrowser(context) }
+    var selected by remember(kind) { mutableStateOf<SoundpackBrowser.Item?>(null) }
     var detail by remember { mutableStateOf("") }
     var linkResult by remember { mutableStateOf<String?>(null) }
 
@@ -85,24 +87,23 @@ private fun SampleScreen() {
             OutlinedButton(onClick = { link.launch(registry.pickFolderIntent(setOf(kind))) }) { Text("Link ${kind.id.uppercase()} folder (UI-free)") }
         }
         linkResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        SoundpackPicker(client, selected?.let { client.identityOf(it) }, onSelect = { selected = it }, Modifier.weight(1f).fillMaxWidth())
+        SoundpackPicker(browser, EntryQuery(type = kind.id), selected?.identity, onSelect = { selected = it }, Modifier.weight(1f).fillMaxWidth())
         selected?.let { entry ->
-            LaunchedEffect(entry) { detail = withContext(Dispatchers.IO) { describe(client, entry) } }
-            Text(client.identityOf(entry).format(), style = MaterialTheme.typography.bodySmall)
+            LaunchedEffect(entry) { detail = withContext(Dispatchers.IO) { describe(browser, entry) } }
+            Text(entry.identity.format(), style = MaterialTheme.typography.bodySmall)
             Text(detail, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
-private fun describe(client: SoundpackClient, entry: SoundpackClient.Entry): String = try {
-    when (client.kind) {
-        SoundpackKind.SF2 -> Sf2Metadata.presets(entry).joinToString("\n") { "${it.bank}:${it.program} ${it.name}" }.ifEmpty { "No presets" }
-        else -> {
-            val session = client.open(client.identityOf(entry))
-            val head = session.openEntry().use { it.createInputStream().bufferedReader().readLine() }
-            "${session.files.size} files in the pack. First line: $head"
-        }
+private suspend fun describe(browser: SoundpackBrowser, item: SoundpackBrowser.Item): String = try {
+    if ("sf2" in item.kinds) {
+        val data = browser.metadataFlow(item, "sf2.presets").first { it.state != "pending" }
+        Sf2Metadata.presets(item.entry.copy(metadata = data.metadata)).take(12)
+            .joinToString("\n") { "${it.bank}:${it.program} ${it.name}" }.ifEmpty { "No presets" }
+    } else browser.open(item).use { session ->
+        session.openEntry().use { it.createInputStream().bufferedReader().readLine().orEmpty() }
     }
 } catch (e: Exception) {
-    "Cannot open: ${e.message}"
+    "Cannot open: " + e.message
 }

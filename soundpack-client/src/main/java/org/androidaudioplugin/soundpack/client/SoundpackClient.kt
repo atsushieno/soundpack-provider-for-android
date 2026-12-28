@@ -31,7 +31,7 @@ import java.io.IOException
  * Every call here is blocking IPC: call it on a background thread, never from an audio
  * callback. */
 class SoundpackClient(context: Context, val kind: SoundpackKind) {
-    private val context: Context = context.applicationContext
+    internal val context: Context = context.applicationContext
     internal val resolver: ContentResolver get() = context.contentResolver
 
     data class Endpoint(
@@ -237,13 +237,20 @@ class SoundpackClient(context: Context, val kind: SoundpackKind) {
     }
 
     /** The hub's endpoint for this kind, if the hub is installed and visible. */
-    fun hubEndpoint(): Endpoint? = endpoints().firstOrNull { it.packageName == SoundpackContract.Hub.PACKAGE }
+    @Deprecated("Use SoundpackBrowser.sources() for all public and local providers")
+    @Suppress("DEPRECATION")
+    fun hubEndpoint(): Endpoint? {
+        val receivers = context.packageManager.queryIntentActivities(
+            Intent(SoundpackContract.Hub.ACTION_SHARE_FOLDER), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+            .map { it.activityInfo.packageName }.toSet()
+        return endpoints().firstOrNull { it.packageName in receivers }
+    }
 
     /** Mirrors [pack] into [destination] for engines that need real paths (JSFX); see
      * [Materializer]. */
     fun materialize(pack: Pack, destination: File): Materializer.Result = Materializer(this).materialize(pack, destination)
 
-    private fun packsOf(endpoint: Endpoint): List<Pack> =
+    internal fun packsOf(endpoint: Endpoint): List<Pack> =
         query(endpoint, SoundpackContract.packsSegments()) { cursor ->
             Pack(
                 endpoint = endpoint,
