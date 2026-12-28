@@ -12,6 +12,7 @@ import android.provider.DocumentsContract
 import android.util.Log
 import org.androidaudioplugin.soundpack.SoundpackContract
 import org.androidaudioplugin.soundpack.SoundpackKind
+import org.androidaudioplugin.soundpack.SoundpackIdentity
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
@@ -203,6 +204,33 @@ class FolderRegistry private constructor(context: Context) {
         require(kinds.isNotEmpty() && servedKinds().containsAll(kinds))
         kinds.forEach { types.assign(id, requireNotNull(kind(it.id))) }
         return setKinds(id, kinds)
+    }
+
+    /** Effective V2 usage tags and the defaults contributed by matching folder rules. */
+    data class EntryTags(val inherited: Set<String>, val usage: Set<String>)
+
+    /** Use the actual source of a picker selection. Another hub may publish the same pack ID. */
+    fun ownsEntry(selection: SoundpackIdentity): Boolean =
+        selection.via != null && selection.via == universal &&
+            index.paths(selection.packId, selection.entryPath).any()
+
+    /** Read one indexed entry without touching the source file. Call off the UI thread. */
+    fun entryTags(id: String, path: String): EntryTags {
+        val entry = requireNotNull(index.paths(id, V2.path(path)).firstOrNull()) {
+            "This entry is not available in the folder index."
+        }
+        val inherited = entry.kinds.mapNotNull(::kind).flatMap { types.assignment(id, it).usage }.toSet()
+        return EntryTags(inherited, entry.usage(inherited))
+    }
+
+    /** Save only additions and exclusions. Null restores inheritance, an empty set clears
+     * all current tags. The entry's identity, access scope and content revision stay unchanged. */
+    fun setEntryTags(id: String, path: String, usage: Set<String>?) {
+        require(usage.orEmpty().none { it.isBlank() }) { "A usage tag cannot be blank." }
+        val inherited = entryTags(id, path).inherited
+        val desired = usage ?: inherited
+        index.setTags(id, path, desired - inherited, inherited - desired)
+        notifyChanged()
     }
 
     /** Stops using the folder as [kind]; the folder is removed when no kind is left. */

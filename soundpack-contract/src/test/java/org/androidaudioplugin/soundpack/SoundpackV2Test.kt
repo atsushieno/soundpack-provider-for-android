@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SoundpackV2Test {
+    @Test fun formatAndUsageAreIndependent() {
+        for (kind in SoundpackKind.BUILT_IN + SoundpackKind.forId("my.audio")) {
+            assertTrue(ResourceType.from(kind).usage.isEmpty())
+        }
+        val sf2 = ResourceType.from(SoundpackKind.SF2)
+        assertTrue(EntryQuery(type = "sf2").matches("Kit.sf2", null, setOf("instrument", "drums"), sf2))
+        assertTrue(EntryQuery(type = "sf2").matches("Unknown.sf2", null, emptySet(), sf2))
+    }
+
     @Test fun anyFormatAndAllTags() {
         val type = ResourceType("drums", "Loops", patterns = listOf("*.wav"),
             mimeTypes = setOf("audio/flac"), usage = setOf("loop"))

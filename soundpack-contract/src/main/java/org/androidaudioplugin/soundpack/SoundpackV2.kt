@@ -76,7 +76,8 @@ data class ResourceType(
     fun matches(path: String, mime: String?, tags: Set<String>) = formatMatches(path, mime) && tags.containsAll(usage)
 
     companion object {
-        fun from(kind: SoundpackKind) = ResourceType(kind.id, kind.label, kind.description, kind.filePatterns, usage = setOf(kind.id))
+        /** Format and identity alone imply no usage tags. */
+        fun from(kind: SoundpackKind) = ResourceType(kind.id, kind.label, kind.description, kind.filePatterns)
     }
 }
 

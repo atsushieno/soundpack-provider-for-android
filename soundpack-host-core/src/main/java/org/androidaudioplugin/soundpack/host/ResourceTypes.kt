@@ -34,7 +34,7 @@ class ResourceTypes private constructor(context: Context) {
     }
 
     fun definition(kind: SoundpackKind): ResourceType = ResourceType.from(kind).copy(
-        usage = preferences.getStringSet("tags." + kind.id, setOf(kind.id))!!.toSet(),
+        usage = preferences.getStringSet("tags." + kind.id, emptySet())!!.toSet(),
         mimeTypes = preferences.getStringSet("mime." + kind.id, emptySet())!!.toSet())
 
     fun setFilters(id: String, usage: Set<String>, mime: Set<String>) {
@@ -60,9 +60,23 @@ class ResourceTypes private constructor(context: Context) {
     }
 
     internal fun migrate(rows: List<FolderIndex.FolderRow>) {
+        val migrateTags = !preferences.getBoolean("explicitUsage", false)
+        val editor = preferences.edit()
         for (row in rows) for (id in row.kinds) {
-            if (!preferences.contains("rule.${row.id}.$id")) kind(id)?.let { assign(row.id, it) }
+            val key = "rule.${row.id}.$id"
+            val raw = preferences.getString(key, null)
+            if (raw == null) {
+                kind(id)?.let { assign(row.id, it) }
+            } else if (migrateTags && SoundpackKind.builtIn(id) != null && !preferences.contains("tags.$id")) {
+                // Previous versions inserted the built-in ID even when no tags were configured.
+                // Do not rewrite explicit settings or custom types with ambiguous provenance.
+                val rule = JSONObject(raw)
+                val tags = rule.getJSONArray("tags")
+                if (tags.length() == 1 && tags.getString(0) == id)
+                    editor.putString(key, rule.put("tags", JSONArray()).toString())
+            }
         }
+        if (migrateTags) editor.putBoolean("explicitUsage", true).apply()
     }
 
     /** Whether a default type differs from how it ships. */
@@ -86,7 +100,7 @@ class ResourceTypes private constructor(context: Context) {
         val key = id ?: newId(label)
         val rule = ResourceType(key, label.trim(), description.trim(),
             if (patterns.isEmpty() && mime.isNotEmpty()) emptyList() else checked(patterns),
-            mime, usage.ifEmpty { setOf(key) })
+            mime, usage)
         val result = SoundpackKind(key, existing?.readScope ?: scope, rule.label, rule.patterns, rule.description)
         val store = if (result.isBuiltIn) KEY_EDITED else KEY_ADDED
         val list = read(store).toMutableList()

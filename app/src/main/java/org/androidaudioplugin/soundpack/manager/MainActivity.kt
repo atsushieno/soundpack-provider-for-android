@@ -32,6 +32,7 @@ import org.androidaudioplugin.soundpack.SoundpackIdentity
 import org.androidaudioplugin.soundpack.client.SoundpackBrowser
 import org.androidaudioplugin.soundpack.EntryQuery
 import org.androidaudioplugin.soundpack.host.FolderRegistry
+import org.androidaudioplugin.soundpack.host.ui.EditEntryTagsButton
 import org.androidaudioplugin.soundpack.host.ui.SoundpackFoldersScreen
 import org.androidaudioplugin.soundpack.host.ui.TypesScreen
 import org.androidaudioplugin.soundpack.ui.SoundpackPicker
@@ -75,14 +76,33 @@ private fun BrowseTab(registry: FolderRegistry) {
     val kinds = remember { registry.servedKinds() }
     var kind by rememberSaveable { mutableStateOf<String?>(null) }
     val browser = remember { SoundpackBrowser(context) }
-    var selected by remember(kind) { mutableStateOf<SoundpackIdentity?>(null) }
+    var tags by remember(kind) { mutableStateOf(emptyList<String>()) }
+    var filter by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var selected by remember(kind, filter) { mutableStateOf<SoundpackIdentity?>(null) }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Everything installed or shared here, as apps see it.", style = MaterialTheme.typography.bodyMedium)
+        Text("Match all selected tags. Select a linked file to edit its tags.", style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = kind == null, onClick = { kind = null }, label = { Text("All") })
+            FilterChip(selected = kind == null, onClick = { kind = null }, label = { Text("All types") })
             kinds.forEach { FilterChip(selected = kind == it.id, onClick = { kind = it.id }, label = { Text(it.label) }) }
         }
-        SoundpackPicker(browser, EntryQuery(type = kind), selected, onSelect = { selected = it.identity }, Modifier.weight(1f).fillMaxWidth())
-        selected?.let { Text(it.format(), style = MaterialTheme.typography.bodySmall) }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(filter.isEmpty(), { filter = emptyList() }, { Text("All tags") })
+            // Keep active filters removable even if the last matching entry was retagged.
+            (tags + filter).distinct().forEach { tag ->
+                val active = tag in filter
+                FilterChip(active, { filter = if (active) filter - tag else filter + tag }, { Text(tag) })
+            }
+        }
+        SoundpackPicker(browser, EntryQuery(type = kind), selected, onSelect = { selected = it.identity },
+            modifier = Modifier.weight(1f).fillMaxWidth(), usageFilter = filter.toSet(),
+            onAvailableTagsChanged = { tags = it })
+        selected?.let { entry ->
+            EditEntryTagsButton(registry, entry) { usage ->
+                val type = kinds.firstOrNull { it.id == kind }
+                if (!usage.containsAll(filter) || type != null && !usage.containsAll(registry.types.definition(type).usage))
+                    selected = null
+            }
+            Text(entry.format(), style = MaterialTheme.typography.bodySmall)
+        }
     }
 }

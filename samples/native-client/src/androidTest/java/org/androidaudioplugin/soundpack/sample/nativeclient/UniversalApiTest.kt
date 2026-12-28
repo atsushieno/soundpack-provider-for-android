@@ -30,7 +30,7 @@ class UniversalApiTest {
         val pack = query("packs").getJSONObject(0)
         request.put("pack_id", pack.getString("pack_id"))
         assertTrue(query("metadata-providers").length() > 0)
-        request.put("usage", JSONArray().put("sf2")).put("path", "Sines.sf2")
+        request.put("type", "sf2").put("usage", JSONArray().put("instrument").put("lead")).put("path", "Sines.sf2")
         val item = query("entries").getJSONObject(0)
         val result = NativeClient.describe(item.getString("identity"))
         assertNotNull(NativeClient.lastError(), result)

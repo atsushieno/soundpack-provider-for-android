@@ -36,6 +36,7 @@ import org.androidaudioplugin.soundpack.client.Sf2Metadata
 import org.androidaudioplugin.soundpack.client.SoundpackBrowser
 import org.androidaudioplugin.soundpack.EntryQuery
 import org.androidaudioplugin.soundpack.host.FolderRegistry
+import org.androidaudioplugin.soundpack.host.ui.EditEntryTagsButton
 import org.androidaudioplugin.soundpack.host.ui.SoundpackFoldersActivity
 import org.androidaudioplugin.soundpack.ui.SoundpackPicker
 
@@ -90,6 +91,7 @@ private fun SampleScreen() {
         SoundpackPicker(browser, EntryQuery(type = kind.id), selected?.identity, onSelect = { selected = it }, Modifier.weight(1f).fillMaxWidth())
         selected?.let { entry ->
             LaunchedEffect(entry) { detail = withContext(Dispatchers.IO) { describe(browser, entry) } }
+            EditEntryTagsButton(registry, entry.identity)
             Text(entry.identity.format(), style = MaterialTheme.typography.bodySmall)
             Text(detail, style = MaterialTheme.typography.bodyMedium)
         }

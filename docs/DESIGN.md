@@ -50,13 +50,19 @@ published as entries.
 | `Songs/Mix.wav` | `hostsample` | Song or excerpt for auditioning an effect in aaphostsample |
 | `Drums/Kick.wav` | `sample`, `one-shot` | Drum pad |
 | `Drums/Break.wav` | `sample`, `loop` | Loop for a DAW |
-| `Keys/Piano.sf2` | `sf2` | SoundFont |
-| `Strings/Main.sfz` | `sfz` | Instrument definition |
+| `Keys/Piano.sf2` | `instrument`, `piano` | SoundFont tagged by its publisher |
+| `Strings/Main.sfz` | — | Untagged instrument definition |
 | `Strings/C4.wav` | — | Dependency of the SFZ instrument |
 
 **Format** describes how to decode an entry. **Usage tags** describe what it is for.
 A WAV extension or duration alone cannot tell a DAW whether a recording is a loop,
 an effect audition track or a supporting sample.
+
+**Entries start untagged.** The table illustrates tags that a user or publisher
+can supply. Neither the SDK nor the V1 adapter derives tags from the type ID,
+file extension, path or media contents. For example, query `type=sf2` to browse
+SoundFonts and add `usage=drums` to require a tag supplied by the owner.
+An untagged entry remains selectable in the unfiltered listing.
 
 A **resource type** is a saved selection by filename patterns, MIME types and usage
 tags. The Manager and embedding apps offer editable defaults for `sfz`, `sf2`, `jsfx`
@@ -67,6 +73,12 @@ Publishers can set pack and directory defaults and override them per entry. Link
 a folder with a type copies its format criteria and assigns its tags to matching
 entries. Multiple assignments combine. Editing a saved selection changes future
 queries. Applying edits to existing folder rules is a separate user action.
+
+On upgrade the owner clears the old single-ID default on built-in folder rules
+with no saved tag setting. Earlier versions stored automatically filled IDs and
+intentional tags identically for custom and explicitly edited types. Those
+settings are preserved. To remove one, clear **Usage tags** in **Types → Edit**,
+save, then choose **Apply current rules and storage** on the affected folder.
 
 ## Query and open
 
@@ -197,8 +209,8 @@ The Manager, embedded sample and remote panel use the same folder controls from
 `soundpack-host-ui`. The native sample hosts the panel in a plain Android view.
 Browsing and opening sounds stay independent of management.
 
-The screenshots below are from the running apps on a Pixel 11 Pro Fold and a
-Galaxy Tab. The earlier [folder concept](images/manager-folders.png) and
+The screenshots below show the running apps on a Pixel 11 Pro Fold.
+The earlier [folder concept](images/manager-folders.png) and
 [DAW concept](images/manager-embedded.png) illustrate the original design.
 
 ### Browsing by folder
@@ -220,7 +232,37 @@ refreshes its listing. If loading fails, **Retry** resumes from the visible entr
 
 | Manager browsing a linked SFZ folder | Embedded sample selecting a SoundFont |
 | --- | --- |
-| <img src="images/manager-folder-tree.png" width="285" alt="Manager showing 578 SFZ entries grouped under Programs, with Individual Patches expanded"> | <img src="images/embedded-folder-tree.png" width="285" alt="Embedded sample with the Sample Sines pack expanded, Clicks selected inside Drums, and the Click Kit preset displayed"> |
+| <img src="images/manager-folder-tree.png" width="285" alt="Manager with SFZ selected, All tags active and 578 linked entries under Programs"> | <img src="images/embedded-folder-tree.png" width="285" alt="Untagged linked SoundFonts above Sample Sines, with Clicks selected and the Click Kit preset displayed"> |
+| **SFZ** filters by type. Leaving **All tags** selected keeps the untagged guitar patches visible. | The Sample Sines publisher tagged Clicks with `instrument`, `drums` and `percussion`. The linked SoundFonts above it have no tags. |
+
+### Filtering and editing tags
+
+In **Browse**, choose a resource type or leave **All types** selected. The
+second row lists usage tags from the matching entries across providers. Select
+one or more tags to require all of them. **All tags** clears the tag filter
+and keeps the type selection. Changing tags filters the pages already loaded
+and any that arrive later, without restarting provider discovery.
+
+Select an indexed file in a folder linked by this app and choose **Edit tags**.
+Enter space-separated tags and choose **Save**. A blank field removes all
+current tags. To undo file-specific changes, choose **Use folder tags** and
+save. If a file no longer matches a filter, clear the filter to find it again.
+The embedded sample offers the same editor for its own folders. Another
+provider's entries remain read-only.
+
+In this example, the user created a **Drum test** type for `*.wav` and explicitly
+assigned `sample` to the folder. Both files inherit `sample`. The user adds
+`one-shot` to `Kick.wav` and `loop` to `Break.wav`.
+
+| Add `loop` to Break.wav | Require both `sample` and `loop` |
+| --- | --- |
+| <img src="images/manager-edit-tags.png" width="285" alt="The file editor shows sample inherited from the folder and sample loop entered for Break.wav"> | <img src="images/manager-tag-filter.png" width="285" alt="Both loop and sample are selected. Only Break appears, excluding the one-shot Kick."> |
+
+The owner stores additions and exclusions by folder ID and relative path.
+New folder rules contribute their tags unless explicitly excluded. The edits
+survive rescans and temporary storage loss. A replacement at the same path
+inherits them. Unlinking the folder removes them. Changes notify V2 readers
+without modifying the files, saved identities or access permissions.
 
 ### Folder workflow
 
@@ -248,10 +290,10 @@ The two buttons at the top of the native sample illustrate two integrations.
 Manager** launches its full-screen activity. The labels come from the installed
 provider.
 
-| Folder management on a tablet | Editing a type with the keyboard open |
+| Linking SoundFonts in the native client | Editing the SF2 type in the same panel |
 | --- | --- |
-| <img src="images/native-panel-folder.png" width="345" alt="Native sample hosting the Manager with a folder list beside an SF2 import form"> | <img src="images/native-panel-editor.png" width="345" alt="Embedded editor for Drum Loops showing WAV and FLAC patterns, audio/wav MIME type, sample and loop tags and the on-screen keyboard"> |
-| The Manager renders the list and the selected folder's settings side by side. | The editor associates usage tags with file formats. The draft shown here would match loops in two formats. |
+| <img src="images/native-panel-folder.png" width="285" alt="The native sample hosts the Manager's New folder form with SF2 and Use in place selected"> | <img src="images/native-panel-editor.png" width="285" alt="The SF2 type editor shows the sf2 and sf3 file patterns and an empty Usage tags field"> |
+| The Manager offers the same folder controls inside the native client. | The file patterns select SoundFonts. Leaving **Usage tags** blank assigns no tags. |
 
 #### From folder selection to a playable resource
 
@@ -262,9 +304,13 @@ switches to **Import a copy** and applies the change.
 | 1. Android grants the Manager access | 2. The native sample hosts the settings | 3. A different client opens the sound |
 | --- | --- | --- |
 | <img src="images/panel-folder-permission.png" width="245" alt="Android asks whether Soundpack Manager may access SoundpackV2Piano containing Sines.sf2"> | <img src="images/native-panel-import.png" width="245" alt="SoundpackV2Piano in the embedded Manager with Import a copy selected, plus Rescan and Unlink controls"> | <img src="images/embedded-client-soundfont.png" width="245" alt="Embedded sample with Sines from SoundpackV2Piano selected, a saved identity and the Sine Lead and Sine Pad presets"> |
-| The grant belongs to the provider. | The user can change storage without handing the folder to the client. | Selecting Sines requests `sf2.presets`. Browsing requires only the filename. |
+| The grant belongs to the provider. | The Manager keeps a local copy of the SoundFont. | The embedded client selects the untagged copy under **SoundpackV2Piano** and requests `sf2.presets`. |
 
 #### Recovering folder access
+
+For this walkthrough we temporarily moved the original folder after the import.
+The Manager reported the source unavailable, and the embedded client could
+still open the local copy and display **Sine Lead** and **Sine Pad**.
 
 <img src="images/native-panel-recovery.png" width="275" alt="Embedded folder settings reporting the source unavailable, offering Restore access and explaining offline copies">
 

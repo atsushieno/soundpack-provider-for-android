@@ -12,6 +12,6 @@
         assetRoot="pack"
         summary="One instrument with a nested #include and a WAV sample."
         license="MIT">
-        <entry path="instruments/main.sfz" label="Sine (include + sample)" group="Examples" scopes="instruments samples" />
+        <entry path="instruments/main.sfz" label="Sine (include + sample)" group="Examples" usage="instrument synth sine" scopes="instruments samples" />
     </pack>
 </packs>

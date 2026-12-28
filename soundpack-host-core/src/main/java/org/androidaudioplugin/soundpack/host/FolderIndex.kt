@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDoneException
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.concurrent.atomic.AtomicLong
+import org.json.JSONArray
 
 /** The index of linked folders: what each folder holds, as of its last scan. Providers answer
  * from here, so a folder is walked once per scan, not on every request (docs/PLAN.md §3.9).
@@ -68,11 +69,13 @@ internal class FolderIndex private constructor(context: Context) :
             metadata TEXT,
             PRIMARY KEY (folder_id, kind, path))""")
         db.execSQL(ENTRY_INDEX)
+        db.execSQL(ENTRY_TAGS)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // The index can always be rebuilt by a rescan, but the folder list (and its grants)
         // must survive.
+        if (oldVersion < 4) db.execSQL(ENTRY_TAGS)
         if (oldVersion < 3) db.execSQL(ENTRY_INDEX)
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE folders ADD COLUMN imported INTEGER NOT NULL DEFAULT 0")
@@ -125,6 +128,7 @@ internal class FolderIndex private constructor(context: Context) :
         writableDatabase.transaction {
             delete("entries", "folder_id = ?", arrayOf(id))
             delete("files", "folder_id = ?", arrayOf(id))
+            delete("entry_tags", "folder_id = ?", arrayOf(id))
             delete("folders", "id = ?", arrayOf(id))
         }
         writeCount.incrementAndGet()
@@ -208,20 +212,54 @@ internal class FolderIndex private constructor(context: Context) :
         null
     }
 
+    // Overrides belong to the registration, not the scan that last populated entries.
+    class PathRow(val path: String, val kinds: Set<String>,
+                  val added: Set<String> = emptySet(), val removed: Set<String> = emptySet()) {
+        fun usage(inherited: Set<String>) =
+            if (added.isEmpty() && removed.isEmpty()) inherited else (inherited - removed) + added
+    }
+
+    fun setTags(id: String, path: String, added: Set<String>, removed: Set<String>) {
+        writableDatabase.transaction {
+            check(DatabaseUtils.longForQuery(this,
+                "SELECT EXISTS(SELECT 1 FROM entries WHERE folder_id=? AND path=?)", arrayOf(id, path)) == 1L) {
+                "This entry is no longer available."
+            }
+            if (added.isEmpty() && removed.isEmpty()) {
+                delete("entry_tags", "folder_id=? AND path=?", arrayOf(id, path))
+            } else {
+                replaceOrThrow("entry_tags", null, ContentValues().apply {
+                    put("folder_id", id)
+                    put("path", path)
+                    put("added", JSONArray(added).toString())
+                    put("removed", JSONArray(removed).toString())
+                })
+            }
+        }
+    }
+
+    private fun Cursor.tags(column: Int): Set<String> {
+        if (isNull(column)) return emptySet()
+        val tags = JSONArray(getString(column))
+        return buildSet { for (i in 0 until tags.length()) add(tags.getString(i)) }
+    }
+
     // Close each cursor before yielding. A client may stop consuming at any row.
-    fun paths(id: String, exact: String? = null): Sequence<Pair<String, Set<String>>> = sequence {
+    fun paths(id: String, exact: String? = null): Sequence<PathRow> = sequence {
         var last = ""
         do {
             val comparison = if (exact == null) ">" else "="
             val rows = readableDatabase.rawQuery(
-                "SELECT path, group_concat(kind, ' ') FROM entries WHERE folder_id=? AND path $comparison ? " +
-                    "GROUP BY path ORDER BY path LIMIT 128", arrayOf(id, exact ?: last)
+                "SELECT e.path, group_concat(e.kind, ' '), t.added, t.removed FROM entries e " +
+                    "LEFT JOIN entry_tags t ON t.folder_id=e.folder_id AND t.path=e.path " +
+                    "WHERE e.folder_id=? AND e.path $comparison ? GROUP BY e.path ORDER BY e.path LIMIT 128",
+                arrayOf(id, exact ?: last)
             ).use { c -> buildList {
-                while (c.moveToNext()) add(c.getString(0) to c.getString(1).split(' ').toSet())
+                while (c.moveToNext()) add(PathRow(c.getString(0), c.getString(1).split(' ').toSet(), c.tags(2), c.tags(3)))
             } }
             yieldAll(rows)
             if (rows.isEmpty()) break
-            last = rows.last().first
+            last = rows.last().path
         } while (exact == null && rows.size == 128)
     }
 
@@ -257,7 +295,10 @@ internal class FolderIndex private constructor(context: Context) :
 
     companion object {
         private const val ENTRY_INDEX = "CREATE INDEX entries_by_path ON entries(folder_id, path, kind)"
-        private const val VERSION = 3
+        private const val ENTRY_TAGS = """CREATE TABLE entry_tags (
+            folder_id TEXT NOT NULL, path TEXT NOT NULL, added TEXT NOT NULL, removed TEXT NOT NULL,
+            PRIMARY KEY (folder_id, path))"""
+        private const val VERSION = 4
 
         @Volatile
         private var instance: FolderIndex? = null

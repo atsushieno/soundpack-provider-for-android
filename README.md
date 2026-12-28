@@ -12,7 +12,7 @@ providers remain accessible through the V1 adapter.
 
 | Manage a shared folder | Embed the Manager in another app | Browse a linked SoundFont |
 | --- | --- | --- |
-| <img src="docs/images/manager-add-folder.png" width="220" alt="Manager sharing an SFZ folder"> | <img src="docs/images/native-panel-folder.png" width="300" alt="Native sample hosting the Manager panel on a Galaxy Tab"> | <img src="docs/images/embedded-client-soundfont.png" width="220" alt="A client displaying the Sine Lead and Sine Pad presets"> |
+| <img src="docs/images/manager-add-folder.png" width="220" alt="Manager sharing an SFZ folder"> | <img src="docs/images/native-panel-folder.png" width="220" alt="Native sample hosting the Manager's SF2 folder form"> | <img src="docs/images/embedded-client-soundfont.png" width="220" alt="A client displaying the Sine Lead and Sine Pad presets"> |
 
 See the [folder grant and import walkthrough](docs/DESIGN.md#from-folder-selection-to-a-playable-resource)
 for the handoff between the client, Android and the provider.
@@ -127,6 +127,11 @@ the SoundFont in a client that parses it itself.
 The Compose `SoundpackPicker` takes a browser and an `EntryQuery`. It shows
 matching entries in a [collapsible folder tree](docs/DESIGN.md#browsing-by-folder).
 The first results are selectable while the remaining entries load automatically.
+Entries start untagged. A type such as `sf2` is independent of tags such as
+`drums`. Only users and publishers assign tags. In the Manager's **Browse**
+tab, choose usage tags to narrow results across
+providers. Select a file in a folder linked by the Manager and choose
+[**Edit tags**](docs/DESIGN.md#filtering-and-editing-tags) to change just that file.
 
 ## Folders and types
 
@@ -145,6 +150,12 @@ launch `FolderRegistry.restoreAccessIntent(folder)`. Storage can be in place
 or an offline copy. Assignment rules retain their original patterns, MIME types
 and usage tags until the user applies the new rules. A whole-tree assignment
 includes dependencies and all other non-hidden files in the folder.
+
+For an indexed entry, call `FolderRegistry.entryTags(id, path)` on an IO thread
+to read its inherited and effective tags. Pass the desired set to
+`setEntryTags(id, path, usage)` or pass `null` to restore the folder defaults.
+Compose hosts can use `EditEntryTagsButton(registry, item.identity)` from
+`soundpack-host-ui` for the current picker selection.
 
 `soundpack-host-ui` provides `SoundpackFoldersScreen` and
 `SoundpackFoldersActivity`. For remote management, see the service and

@@ -72,7 +72,9 @@ class BrowserTest {
     @Test fun independentLegacySource() = runBlocking {
         val legacy = browser.sources().single { it.endpoint.local && it.legacy != null }
         val pack = browser.packs(legacy).single()
-        val item = browser.entries(pack, EntryQuery(usage = setOf("hostsample"))).single()
+        val item = browser.entries(pack, EntryQuery(type = "hostsample")).single()
+        assertTrue(item.usage.isEmpty())
+        assertTrue(browser.entries(pack, EntryQuery(usage = setOf("hostsample"))).isEmpty())
         assertEquals("Song.wav", item.entry.path)
         browser.open(item.identity).use { assertEquals(4L, it.openEntry().use { afd -> afd.length }) }
 
@@ -107,6 +109,10 @@ class BrowserTest {
             .assertConforms(pack.pack.id, "private.txt")
         assertEquals("org.androidaudioplugin.soundpack.sample", pack.namespace)
         val item = browser.entries(pack, EntryQuery(path = "Sines.sf2")).single()
+        assertEquals(setOf("instrument", "synth", "sine", "lead", "pad"), item.usage)
+        val drums = browser.entries(pack, EntryQuery(type = "sf2", usage = setOf("instrument", "drums"))).single()
+        assertEquals("Drums/Clicks.sf2", drums.entry.path)
+        assertEquals("sf2", drums.identity.kind)
         assertFalse(item.entry.metadata!!.contains("presets"))
         assertEquals(setOf("filename", "sf2.presets"), browser.metadataProviders(pack).map { it.name }.toSet())
         browser.open(item).use { session ->

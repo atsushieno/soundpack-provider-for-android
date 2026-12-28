@@ -15,7 +15,7 @@ import java.io.FileNotFoundException
 data class PublishedEntry(
     val path: String,
     val kinds: List<String>,
-    val usage: Set<String> = kinds.toSet(),
+    val usage: Set<String> = emptySet(),
     val label: String = PackPath.stem(path),
     val group: String = PackPath.parent(path),
     val mime: String? = MimeTypeMap.getSingleton().getMimeTypeFromExtension(PackPath.extension(path)),

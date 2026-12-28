@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No <entry> elements: the .jsfx files are the entry candidates; sample-dsp.jsfx-inc is an
-     import, served as a pack file. -->
+<!-- sample-dsp.jsfx-inc is a dependency, not a selectable effect. -->
 <packs>
     <pack
         namespace="org.androidaudioplugin.soundpack.sample"
@@ -11,5 +10,8 @@
         revision="1"
         assetRoot="jsfx"
         summary="A gain and a tremolo effect; the gain imports a shared .jsfx-inc."
-        license="CC0-1.0" />
+        license="CC0-1.0">
+        <entry path="Effects/Sample Gain.jsfx" usage="effect gain" />
+        <entry path="Effects/Sample Tremolo.jsfx" usage="effect modulation tremolo" />
+    </pack>
 </packs>

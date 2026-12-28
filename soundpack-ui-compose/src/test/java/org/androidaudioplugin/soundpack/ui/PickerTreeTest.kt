@@ -87,6 +87,20 @@ class PickerTreeTest {
         }
     }
 
+    @Test fun filterCombinesTagsAcrossProvidersAndKeepsOtherChoices() {
+        val kick = item("kick.wav", "Drums").copy(usage = setOf("sample", "one-shot"))
+        val loop = item("break.wav", "Loops", id = "other.pack", pkg = "other.app")
+            .copy(usage = setOf("sample", "loop"))
+        val more = item("more.wav", "Other").copy(usage = setOf("loop"))
+        val all = listOf(kick, loop, more)
+        val result = pickerResults(all, setOf("sample", "loop"), true)
+        assertEquals(listOf("loop", "one-shot", "sample"), result.tags)
+        assertEquals("other.pack", result.roots.single().key)
+        assertEquals(1, result.roots.single().count)
+        assertEquals(2, pickerResults(all, setOf("sample"), true).roots.size)
+        assertTrue(pickerResults(all, setOf("unknown"), true).roots.isEmpty())
+    }
+
     @Test fun mirrorsPreferUniversalButKeepDistinctImmutableRevisionsAndPublishers() {
         val preferred = item("piano", "")
         val legacy = item("piano", "", legacy = true)

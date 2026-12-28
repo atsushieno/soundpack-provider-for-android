@@ -58,6 +58,35 @@ class TestTree : DocumentsProvider() {
 }
 
 class FolderV2Test {
+    @Test fun migrateGeneratedTagsOnlyOnce() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = app.getSharedPreferences("soundpack-resource-types", Context.MODE_PRIVATE)
+        val types = ResourceTypes.get(app)
+        val id = "test-tag-migration"
+        val rule = "rule.$id.sf2"
+        val explicit = "rule.$id.sfz"
+        val row = FolderIndex.FolderRow(id, "tree", "test", listOf("sf2", "sfz"), 1, 0, null, 0, 0, false, null)
+        val original = prefs.getStringSet("tags.sfz", null)
+        val migrated = prefs.getBoolean("explicitUsage", false)
+        try {
+            prefs.edit().remove("explicitUsage")
+                .putString(rule, """{"patterns":["*.sf3"],"mime":[],"tags":["sf2"]}""")
+                .putString(explicit, """{"patterns":["*.sfz"],"mime":[],"tags":["sfz"]}""")
+                .putStringSet("tags.sfz", setOf("sfz")).apply()
+            types.migrate(listOf(row))
+            val updated = types.assignment(id, SoundpackKind.SF2)
+            assertTrue(updated.usage.isEmpty())
+            assertEquals(listOf("*.sf3"), updated.patterns)
+            assertEquals(setOf("sfz"), types.assignment(id, SoundpackKind.SFZ).usage)
+            prefs.edit().remove("tags.sfz").apply()
+            types.migrate(listOf(row))
+            assertEquals(setOf("sfz"), types.assignment(id, SoundpackKind.SFZ).usage)
+        } finally {
+            prefs.edit().remove(rule).remove(explicit).putStringSet("tags.sfz", original)
+                .putBoolean("explicitUsage", migrated).apply()
+        }
+    }
+
     @Test fun linkEditDisconnectAndRecover() {
         val app = ApplicationProvider.getApplicationContext<Context>()
         val uri = DocumentsContract.buildTreeDocumentUri(app.packageName + ".tree", "root")
@@ -67,7 +96,7 @@ class FolderV2Test {
         val browser = SoundpackBrowser(app)
         val source = browser.sources().single { it.endpoint.local }
         val type = registry.types.add("Custom", "", listOf("*.wav"), SoundpackKind.ReadScope.ENTRIES_ONLY)
-        registry.types.setFilters(type.id, setOf("sample", "loop"), emptySet())
+        assertTrue(registry.types.definition(type).usage.isEmpty())
         val id = FolderRegistry.packIdFor(uri)
         fun pack() = browser.packs(source).single { it.pack.id == id }
         fun items() = browser.entries(pack())
@@ -80,7 +109,39 @@ class FolderV2Test {
             TestTree.proceed.countDown()
             registry.awaitBackgroundScans()
             assertEquals(2, items().size)
+            assertTrue(items().all { it.usage.isEmpty() })
+            assertTrue(browser.entries(pack(), EntryQuery(usage = setOf(type.id))).isEmpty())
+            assertEquals(2, browser.entries(pack(), EntryQuery(type = type.id)).size)
+            registry.types.setFilters(type.id, setOf("sample", "loop"), emptySet())
+            assertTrue(items().all { it.usage.isEmpty() })
+            registry.applyRules(id, setOf(type))
             assertEquals(setOf("loop", "sample"), items().first().usage)
+            val first = items().single { it.entry.path == "one.wav" }.identity
+            val before = registry.walkCount
+            assertTrue(registry.ownsEntry(first))
+            assertFalse(registry.ownsEntry(first.copy(via = "another.provider")))
+            val custom = setOf("sample", "one-shot")
+            registry.setEntryTags(id, first.entryPath, custom)
+            assertEquals(before, registry.walkCount)
+            assertEquals(first, browser.resolve(first).identity)
+            assertEquals(custom, browser.resolve(first).usage)
+            assertEquals("more/two.wav", browser.entries(pack(),
+                EntryQuery(usage = setOf("sample", "loop"))).single().entry.path)
+            assertEquals(first, browser.entries(pack(), EntryQuery(usage = custom)).single().identity)
+            assertEquals("wave", bytes())
+            assertThrows(IllegalArgumentException::class.java) {
+                registry.setEntryTags(id, "more/other.txt", custom)
+            }
+            registry.rescan(id)
+            assertEquals(custom, browser.resolve(first).usage)
+            registry.types.setFilters(type.id, setOf("sample", "loop", "drums"), emptySet())
+            registry.applyRules(id, setOf(type))
+            assertEquals(custom + "drums", browser.resolve(first).usage)
+            registry.setEntryTags(id, first.entryPath, emptySet())
+            assertTrue(browser.resolve(first).usage.isEmpty())
+            registry.setEntryTags(id, first.entryPath, null)
+            assertEquals(setOf("sample", "loop", "drums"), browser.resolve(first).usage)
+
             registry.types.update(type.withPresentation(filePatterns = listOf("*")))
             val wrongTree = DocumentsContract.buildTreeDocumentUri(app.packageName + ".tree", "another")
             assertThrows(IllegalArgumentException::class.java) { registry.restoreAccess(id, wrongTree) }

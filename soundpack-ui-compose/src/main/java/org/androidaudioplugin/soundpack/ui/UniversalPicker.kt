@@ -54,7 +54,17 @@ internal fun remainingEntries(query: EntryQuery, visible: List<Item>, fetch: (En
 /** A folder tree for each matching pack. [EntryQuery.limit] is the page size per publisher. */
 @Composable
 fun SoundpackPicker(browser: SoundpackBrowser, query: EntryQuery, selected: SoundpackIdentity?,
-                    onSelect: (Item) -> Unit, modifier: Modifier = Modifier) = key(browser, query) {
+                    onSelect: (Item) -> Unit, modifier: Modifier = Modifier) =
+    SoundpackPicker(browser, query, selected, onSelect, modifier, emptySet(), null)
+
+/** Filter the current listing by all [usageFilter] tags without restarting discovery. Report
+ * tags from the original query, so narrowing results never removes other filter choices. */
+@Composable
+fun SoundpackPicker(
+    browser: SoundpackBrowser, query: EntryQuery, selected: SoundpackIdentity?,
+    onSelect: (Item) -> Unit, modifier: Modifier, usageFilter: Set<String>,
+    onAvailableTagsChanged: ((List<String>) -> Unit)?,
+) = key(browser, query) {
     val updates by remember {
         browser.observe { source ->
             browser.packs(source).map { Listing(it, browser.entries(it, query), query.limit) }
@@ -81,9 +91,14 @@ fun SoundpackPicker(browser: SoundpackBrowser, query: EntryQuery, selected: Soun
     }
 
     val batches = listings.map { it.items }
-    val roots by produceState(emptyList<PickerNode.Folder<Item>>(), batches) {
-        value = withContext(Dispatchers.Default) { browserTree(batches.flatten()) }
+    val reportTags = onAvailableTagsChanged != null
+    val results by produceState(PickerResults(), batches, usageFilter, reportTags) {
+        value = withContext(Dispatchers.Default) {
+            pickerResults(batches.flatten(), usageFilter, reportTags)
+        }
     }
+    LaunchedEffect(results.tags) { onAvailableTagsChanged?.invoke(results.tags) }
+    val roots = results.roots
     PickerList(roots, modifier, onSelect, isSelected = { selected == it.identity }, status = {
         updates.filter { it.failure != null }.forEach {
             Text("${it.source.authority} unavailable", color = MaterialTheme.colorScheme.error)
@@ -93,7 +108,8 @@ fun SoundpackPicker(browser: SoundpackBrowser, query: EntryQuery, selected: Soun
             if (pack.state != SoundpackV2.READY) Text("${pack.pack.label} · ${pack.state}")
             if (listing.failed) Text("${pack.source.authority} unavailable", color = MaterialTheme.colorScheme.error)
         }
-        if (roots.isEmpty()) Text("No matching sounds yet")
+        if (roots.isEmpty()) Text(if (usageFilter.isEmpty()) "No matching sounds yet"
+            else "No sounds match all selected tags.")
     }, packAction = { id ->
         val publishers = listings.filter { it.collection.pack.id == id }
         val failed = publishers.filter { it.failed }

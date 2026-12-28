@@ -83,7 +83,7 @@ open class UniversalAssetProvider : UniversalSoundpackProvider() {
                     type?.formatMatches(path, mime) == true)) {
                 val kind = requireNotNull(id) { "Missing identity kind for $path" }
                 entries[path] = PublishedEntry(path, listOf(kind),
-                    item?.usage ?: pattern?.usage ?: pack.usage ?: type?.usage ?: setOf(kind),
+                    item?.usage ?: pattern?.usage ?: pack.usage ?: type?.usage.orEmpty(),
                     item?.label ?: PackPath.stem(path), item?.group ?: pattern?.group ?: PackPath.parent(path),
                     mime, item?.scopes ?: pattern?.scopes ?: emptyList())
             }

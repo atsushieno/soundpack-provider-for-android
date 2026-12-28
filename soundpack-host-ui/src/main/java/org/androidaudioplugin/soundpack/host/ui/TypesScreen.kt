@@ -136,7 +136,7 @@ private fun TypeEditor(registry: FolderRegistry, kind: SoundpackKind?, cancel: (
         OutlinedTextField(patterns, { patterns = it }, label = { Text("File patterns, e.g. *.wav, *.flac") }, singleLine = true)
         OutlinedTextField(mime, { mime = it }, label = { Text("Additional MIME types") }, singleLine = true)
         OutlinedTextField(tags, { tags = it }, label = { Text("Usage tags, e.g. sample loop") }, singleLine = true)
-        Text("Separate tags with spaces. Leave blank to use the type ID.")
+        Text("Separate tags with spaces. Leave blank for no default tags.")
         OutlinedTextField(description, { description = it }, label = { Text("Description") })
         if (kind == null) FilterChip(whole, { whole = !whole }, { Text("Include whole tree for dependencies") })
         Row {

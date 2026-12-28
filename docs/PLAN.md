@@ -4,6 +4,25 @@
 the work and gives each step a testable outcome. The [archive](PLAN_V1.md) holds
 the original survey, measurements and V1 implementation history.
 
+## Usage tagging status
+
+V2 supports [usage tags on individual entries](DESIGN.md#describe-a-collection).
+The Manager supports [filtering and editing tags](DESIGN.md#filtering-and-editing-tags).
+
+| Capability | Status |
+| --- | --- |
+| Start untagged | Implemented. Type IDs and file formats do not generate tags. The V1 adapter leaves usage empty. A blank type editor field assigns no tags. |
+| Publish tags | Implemented. APK providers can set `usage` on a pack, a path pattern or a single entry. The most specific setting wins. |
+| Tag linked folders | Implemented. In **Types → Edit → Usage tags**, enter space-separated tags. For an existing link, select the folder and choose **Apply current rules and storage**. Matching rules contribute their combined tags. |
+| Query and display tags | Implemented. Kotlin and native clients can require all requested tags. The shared picker displays tags beneath each file. |
+| Filter by tag in **Browse** | Implemented. Combine a type with any number of tags from readable providers. All selected tags must match. |
+| Edit individual files in linked folders | Implemented. The owner can add or exclude tags for one file and restore folder defaults. |
+
+**Regression coverage.** In one linked folder, `EntryTagsTest` tags `Kick.wav` as
+`sample one-shot` and `Break.wav` as `sample loop`. Filtering by `sample` and
+`loop` together returns only `Break.wav`. `FolderV2Test` checks that overrides
+survive a rescan and that retagging preserves saved identities and file access.
+
 ## 1. Define the contract and test fixtures
 
 - Add V2 discovery, routes, runtime type definitions, pack namespaces and named
@@ -25,8 +44,8 @@ metadata.
   `soundpack-client` and `soundpack-native`. Update the picker to observe changes
   per provider and continue when another provider fails.
 - Retain discovery of V1 per-kind providers, local folders and
-  `org.androidaudioplugin.soundpack.types.V1`. Adapt filenames and kinds to
-  formats and tags. Prefer V2 for equivalent entries and retain V1-only content.
+  `org.androidaudioplugin.soundpack.types.V1`. Preserve formats and identity
+  kinds without inventing usage tags. Prefer V2 for equivalent entries and retain V1-only content.
 - Remove fixed Manager package targeting. Let the user choose among compatible
   hubs when handing off a folder.
 

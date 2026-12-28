@@ -114,7 +114,7 @@ class SoundpackBrowser(context: Context) {
         val pack = collection.pack
         source.legacy?.let { kind ->
             val type = ResourceType.from(kind)
-            val tags = setOf(kind.id)
+            val tags = type.usage
             return SoundpackClient(app, kind).entries(pack).asSequence().mapNotNull { e ->
                 val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(PackPath.extension(e.path))
                 if (query.matches(e.path, mime, tags, type)) Item(collection, e, listOf(kind.id), tags, mime) else null

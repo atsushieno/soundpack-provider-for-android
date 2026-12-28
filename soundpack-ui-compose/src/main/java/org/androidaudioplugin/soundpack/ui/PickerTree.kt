@@ -41,6 +41,18 @@ internal fun <T> packFolder(pack: SoundpackClient.Pack): PickerNode.Folder<T> {
     return PickerNode.Folder(pack.id, "${pack.label} ($source)")
 }
 
+internal class PickerResults(
+    val roots: List<PickerNode.Folder<Item>> = emptyList(),
+    val tags: List<String> = emptyList(),
+)
+
+internal fun pickerResults(items: List<Item>, usageFilter: Set<String>, reportTags: Boolean): PickerResults {
+    val tags = if (reportTags) items.flatMapTo(mutableSetOf()) { it.usage }.sortedWith(String.CASE_INSENSITIVE_ORDER)
+        else emptyList()
+    val matches = if (usageFilter.isEmpty()) items else items.filter { it.usage.containsAll(usageFilter) }
+    return PickerResults(browserTree(matches), tags)
+}
+
 internal fun browserTree(items: List<Item>): List<PickerNode.Folder<Item>> {
     val roots = linkedMapOf<String, PickerNode.Folder<Item>>()
     for (alternatives in items.groupBy { it.entry.pack.id to it.entry.path }.values) {

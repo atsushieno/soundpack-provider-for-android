@@ -14,7 +14,7 @@ class AppExportsTest {
         val store = AppExports(context)
         val browser = SoundpackBrowser(context)
         val source = browser.sources().single { it.authority == SoundpackV2.authority(context.packageName) }
-        val type = ResourceType.from(SoundpackKind.HOST_SAMPLE)
+        val type = ResourceType.from(SoundpackKind.HOST_SAMPLE).copy(usage = setOf("audition"))
         val name = "Export-" + UUID.randomUUID() + ".wav"
         val bytes = "RIFF".toByteArray()
         assertThrows(CancellationException::class.java) {
@@ -27,7 +27,7 @@ class AppExportsTest {
         val id = store.import(name, type, { bytes.inputStream() }) {}
         try {
             val pack = browser.packs(source).single { it.pack.id == id }
-            val item = browser.entries(pack, EntryQuery(usage = setOf("hostsample"))).single()
+            val item = browser.entries(pack, EntryQuery(usage = setOf("audition"))).single()
             assertEquals(name, item.entry.path)
             browser.open(item.identity).use {
                 assertArrayEquals(bytes, it.openEntry().createInputStream().use { stream -> stream.readBytes() })

@@ -55,17 +55,19 @@ open class UniversalFolderProvider : UniversalSoundpackProvider() {
         val readers = listOf(MetadataProvider.filename, MetadataProvider.sf2Presets)
         return object : PublishedPack(record, null, status, readers, "${row.revision}:${row.scannedAt}") {
             private fun visible(path: String) = failed[id to path] != generation
-            private fun published(path: String, matches: Set<String>): PublishedEntry? {
-                val ids = rules.keys.filter { it in matches }
+            private fun published(entry: FolderIndex.PathRow): PublishedEntry? {
+                val path = entry.path
+                val ids = rules.keys.filter { it in entry.kinds }
                 if (ids.isEmpty() || !visible(path)) return null
-                return PublishedEntry(path, ids, ids.flatMap { rules.getValue(it).usage }.toSet())
+                return PublishedEntry(path, ids, entry.usage(ids.flatMap { rules.getValue(it).usage }.toSet()))
             }
             override fun entry(path: String): PublishedEntry? {
-                val matches = partial?.entries?.get(path) ?: index.paths(id, path).firstOrNull()?.second ?: return null
-                return published(path, matches)
+                val entry = partial?.entries?.get(path)?.let { FolderIndex.PathRow(path, it) }
+                    ?: index.paths(id, path).firstOrNull() ?: return null
+                return published(entry)
             }
-            override fun entries() = (partial?.entries?.asSequence()?.map { it.toPair() } ?: index.paths(id))
-                .mapNotNull { (path, ids) -> published(path, ids) }
+            override fun entries() = (partial?.entries?.asSequence()?.map { FolderIndex.PathRow(it.key, it.value) }
+                ?: index.paths(id)).mapNotNull(::published)
 
             private fun lookup(path: String) = partial?.files?.get(path) ?: index.file(id, path)
             private fun FolderIndex.FileRow.record() = FileRecord(path, size, lastModified)

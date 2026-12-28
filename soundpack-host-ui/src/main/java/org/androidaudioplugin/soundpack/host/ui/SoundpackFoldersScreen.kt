@@ -135,7 +135,8 @@ internal fun FolderPanel(registry: FolderRegistry, initial: SoundpackKind? = nul
                         }
                         choices.filter { it in kinds }.forEach {
                             val rule = registry.types.definition(it)
-                            Text((rule.patterns + rule.mimeTypes).joinToString() + " → " + rule.usage.joinToString())
+                            val formats = (rule.patterns + rule.mimeTypes).joinToString()
+                            Text(if (rule.usage.isEmpty()) formats else "$formats → ${rule.usage.joinToString()}")
                         }
                         val whole = kinds.any { it.readScope == SoundpackKind.ReadScope.WHOLE_TREE }
                         Text(if (whole) "All non-hidden files in this tree will be readable, including dependencies."
