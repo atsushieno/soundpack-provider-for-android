@@ -122,8 +122,11 @@ session and its file descriptors after use.
 
 For a SoundFont, list `browser.metadataProviders(pack)` and optionally collect
 `browser.metadataFlow(item, "sf2.presets")`. A filename is enough to open
-the SoundFont in a client that parses it itself. The Compose `SoundpackPicker`
-overload accepts a browser and an `EntryQuery`.
+the SoundFont in a client that parses it itself.
+
+The Compose `SoundpackPicker` takes a browser and an `EntryQuery`. It shows
+matching entries in a [collapsible folder tree](docs/DESIGN.md#browsing-by-folder).
+Use **Show more** on a pack to load its next page without closing open folders.
 
 ## Folders and types
 

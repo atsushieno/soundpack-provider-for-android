@@ -201,6 +201,26 @@ The screenshots below are from the running apps on a Pixel 11 Pro Fold and a
 Galaxy Tab. The earlier [folder concept](images/manager-folders.png) and
 [DAW concept](images/manager-embedded.png) illustrate the original design.
 
+### Browsing by folder
+
+The Manager's **Browse** tab and the embedded sample use the same Compose
+`SoundpackPicker`. Each pack starts expanded. Within it, tap a folder to
+expand or collapse it. Folders appear before files, with each group sorted by
+name. Tapping a file selects the original entry and preserves its identity.
+
+The picker splits `group_path` on `/`. Linked folders use the file's parent
+directory. An APK can supply a different browsing hierarchy. An empty group
+places the entry directly under its pack. Only matching entries and their
+ancestors appear.
+
+Counts include the matching entries loaded so far, including those in nested
+folders. **Show more** requests another page for just that pack. Open folders
+stay open as pages arrive or a provider refreshes its listing.
+
+| Manager browsing a linked SFZ folder | Embedded sample selecting a SoundFont |
+| --- | --- |
+| <img src="images/manager-folder-tree.png" width="285" alt="Manager showing 578 SFZ entries grouped under Programs, with Individual Patches expanded"> | <img src="images/embedded-folder-tree.png" width="285" alt="Embedded sample with the Sample Sines pack expanded, Clicks selected inside Drums, and the Click Kit preset displayed"> |
+
 ### Folder workflow
 
 1. Show the owner of the collection and who can read it. List folders with their
