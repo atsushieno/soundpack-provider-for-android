@@ -126,7 +126,7 @@ the SoundFont in a client that parses it itself.
 
 The Compose `SoundpackPicker` takes a browser and an `EntryQuery`. It shows
 matching entries in a [collapsible folder tree](docs/DESIGN.md#browsing-by-folder).
-Use **Show more** on a pack to load its next page without closing open folders.
+The first results are selectable while the remaining entries load automatically.
 
 ## Folders and types
 

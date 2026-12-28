@@ -7,6 +7,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import org.androidaudioplugin.soundpack.EntryQuery
 import org.androidaudioplugin.soundpack.SoundpackIdentity
@@ -18,11 +22,34 @@ import org.androidaudioplugin.soundpack.client.SoundpackBrowser.Item
  * whose first page and revision did not change. */
 private class Listing(val collection: SoundpackBrowser.Collection, first: List<Item>, limit: Int) {
     var items by mutableStateOf(first)
-    var more by mutableStateOf(first.size == limit)
     var failed by mutableStateOf(false)
-    var loading by mutableStateOf(false)
+    var loading by mutableStateOf(first.size == limit)
     var retry by mutableIntStateOf(0)
 }
+
+/** Continue from the visible rows, including on retry. Publish at doubling intervals so a
+ * large pack does not force a rebuild of the entire tree for every single page. */
+internal fun remainingEntries(query: EntryQuery, visible: List<Item>, fetch: (EntryQuery) -> List<Item>) = flow {
+    if (query.path != null || visible.size < query.limit) return@flow
+    val rows = visible.toMutableList()
+    val paths = rows.mapTo(hashSetOf()) { it.entry.path }
+    var published = rows.size
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val batch = fetch(query.copy(offset = query.offset + rows.size))
+        if (batch.isNotEmpty()) {
+            // A provider ignoring the offset must not keep the picker reading forever.
+            check(paths.addAll(batch.map { it.entry.path })) { "Repeated entries page" }
+            rows.addAll(batch)
+        }
+        val done = batch.size < query.limit
+        if (rows.size > published && (done || rows.size >= published * 2)) {
+            emit(rows.toList())
+            published = rows.size
+        }
+        if (done) break
+    }
+}.flowOn(Dispatchers.IO)
 
 /** A folder tree for each matching pack. [EntryQuery.limit] is the page size per publisher. */
 @Composable
@@ -35,22 +62,14 @@ fun SoundpackPicker(browser: SoundpackBrowser, query: EntryQuery, selected: Soun
     }.collectAsState(initial = emptyList())
 
     val listings = remember(updates) { updates.flatMap { it.value.orEmpty() } }
-    val requested = remember { mutableStateMapOf<String, Int>() }
     for (listing in listings) key(listing) {
-        val pages = requested[listing.collection.pack.id] ?: 1
-        LaunchedEffect(pages, listing.retry) {
-            if (!listing.more || pages == 1) return@LaunchedEffect
+        LaunchedEffect(listing.retry) {
+            if (!listing.loading && !listing.failed) return@LaunchedEffect
             listing.loading = true
+            listing.failed = false
             try {
-                while (listing.more && listing.items.size / query.limit < pages) {
-                    val offset = query.offset + listing.items.size
-                    val batch = withContext(Dispatchers.IO) {
-                        browser.entries(listing.collection, query.copy(offset = offset))
-                    }
-                    listing.items = listing.items + batch
-                    listing.more = batch.size == query.limit
-                }
-                listing.failed = false
+                remainingEntries(query, listing.items) { browser.entries(listing.collection, it) }
+                    .collect { listing.items = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -76,20 +95,12 @@ fun SoundpackPicker(browser: SoundpackBrowser, query: EntryQuery, selected: Soun
         }
         if (roots.isEmpty()) Text("No matching sounds yet")
     }, packAction = { id ->
-        val publishers = listings.filter { it.collection.pack.id == id && it.more }
-        if (publishers.isNotEmpty()) {
-            val loading = publishers.any { it.loading }
-            val failed = publishers.filter { it.failed }
-            TextButton(enabled = !loading, onClick = {
-                if (failed.isEmpty()) requested[id] = (requested[id] ?: 1) + 1
-                else failed.forEach { it.retry++ }
-            }) {
-                Text(when {
-                    loading -> "Loading…"
-                    failed.isNotEmpty() -> "Retry"
-                    else -> "Show more"
-                })
-            }
+        val publishers = listings.filter { it.collection.pack.id == id }
+        val failed = publishers.filter { it.failed }
+        if (failed.isNotEmpty()) {
+            TextButton(onClick = { failed.forEach { it.retry++ } }) { Text("Retry") }
+        } else if (publishers.any { it.loading }) {
+            Text("Loading…", style = MaterialTheme.typography.labelMedium)
         }
     })
 }

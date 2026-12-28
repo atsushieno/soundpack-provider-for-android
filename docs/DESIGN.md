@@ -213,9 +213,10 @@ directory. An APK can supply a different browsing hierarchy. An empty group
 places the entry directly under its pack. Only matching entries and their
 ancestors appear.
 
-Counts include the matching entries loaded so far, including those in nested
-folders. **Show more** requests another page for just that pack. Open folders
-stay open as pages arrive or a provider refreshes its listing.
+The picker shows the first page of each pack and loads the rest automatically
+in the background. Counts include all matching entries loaded so far, including
+those in nested folders. Open folders stay open as pages arrive or a provider
+refreshes its listing. If loading fails, **Retry** resumes from the visible entries.
 
 | Manager browsing a linked SFZ folder | Embedded sample selecting a SoundFont |
 | --- | --- |

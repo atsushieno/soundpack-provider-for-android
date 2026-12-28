@@ -1,5 +1,8 @@
 package org.androidaudioplugin.soundpack.ui
 
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import org.androidaudioplugin.soundpack.EntryQuery
 import org.androidaudioplugin.soundpack.SoundpackContract
 import org.androidaudioplugin.soundpack.SoundpackKind
 import org.androidaudioplugin.soundpack.SoundpackV2
@@ -48,6 +51,40 @@ class PickerTreeTest {
         assertEquals(updated.size, updated.distinctBy { it.node.key }.size)
         assertEquals(listOf("test.pack", "other.pack", "other.pack/A"),
             visibleRows(roots, open + "test.pack").map { it.node.key })
+    }
+
+    @Test fun automaticallyLoadsThroughTheLastPageWithoutChangingFilters() = runBlocking {
+        val query = EntryQuery(type = "sfz", usage = setOf("instrument"), offset = 1, limit = 2)
+        val all = (0..6).map { item("$it.sfz", "Group $it") }
+        val requests = mutableListOf<EntryQuery>()
+        val updates = remainingEntries(query, all.subList(1, 3)) { next ->
+            requests += next
+            all.drop(next.offset).take(next.limit)
+        }.toList()
+        assertEquals(listOf(3, 5, 7).map { query.copy(offset = it) }, requests)
+        assertEquals(all.drop(1), updates.last())
+        assertEquals(6, browserTree(updates.last()).single().count)
+    }
+
+    @Test fun retryContinuesFromVisibleRowsAndStopsOnShortPage() = runBlocking {
+        val visible = (1..4).map { item("$it.sfz", "") }
+        val last = item("last.sfz", "Later")
+        val updates = remainingEntries(EntryQuery(limit = 2), visible) {
+            assertEquals(4, it.offset)
+            listOf(last)
+        }.toList()
+        assertEquals(visible + last, updates.single())
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun repeatedPageStopsAutomaticLoading() {
+        val first = listOf(item("piano", ""))
+        runBlocking {
+            remainingEntries(EntryQuery(limit = 1), first) {
+                assertEquals(1, it.offset)
+                first
+            }.toList()
+        }
     }
 
     @Test fun mirrorsPreferUniversalButKeepDistinctImmutableRevisionsAndPublishers() {
