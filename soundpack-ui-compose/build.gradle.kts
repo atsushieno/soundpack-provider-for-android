@@ -9,7 +9,6 @@ version = libs.versions.soundpack.get()
 android {
     namespace = "org.androidaudioplugin.soundpack.ui"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
-    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
     }
@@ -24,7 +23,6 @@ android {
 
 dependencies {
     api(project(":soundpack-common"))
-    implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.coroutines.android)

@@ -7,7 +7,6 @@ plugins {
 android {
     namespace = "org.androidaudioplugin.soundpack.sample.embedded"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
-    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
     defaultConfig {
         applicationId = "org.androidaudioplugin.soundpack.sample.embedded"
         minSdk = libs.versions.android.minSdk.get().toInt()
@@ -29,7 +28,6 @@ android {
 
 dependencies {
     implementation(project(":soundpack-ui-compose"))
-    implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.coroutines.android)
