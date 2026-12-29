@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>org.androidaudioplugin.soundpack.host</title>
+    <link href="../../images/logo-icon.svg" rel="icon" type="image/svg">
+        <script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async="async"></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async="async"></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async="async"></script>
+<script type="text/javascript" src="../../scripts/main.js" defer="defer"></script>
+<script type="text/javascript" src="../../scripts/prism.js" async="async"></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer="defer"></script>
+</head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../index.html" tabindex="1">
+                    soundpack-common
+            </a>
+        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
+                type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+0.2.0        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":soundpack-common/release">release</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
+                        data-role="dropdown-toggle"
+                        aria-controls="platform-tags-listbox"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Toggle source sets"
+                ></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":soundpack-common/release"
+                                       data-filter=":soundpack-common/release"/>
+                                <span class="checkbox--icon"></span>
+                                release
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
+                    type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    soundpack-common
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageIds="soundpack-common::org.androidaudioplugin.soundpack.host////PointingToDeclaration//750953160">
+  <div class="breadcrumbs"><a href="../../index.html">soundpack-common</a><span class="delimiter">/</span><span class="current">org.androidaudioplugin.soundpack.host</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-1700917573%2FClasslikes%2F750953160" anchor-label="FolderProvider" id="-1700917573%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-folder-provider/index.html"><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1700917573%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-folder-provider/index.html">FolderProvider</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">kind<span class="token operator">: </span><a href="../org.androidaudioplugin.soundpack/-soundpack-kind/index.html">SoundpackKind</a></span></span><span class="token punctuation">)</span> : <a href="../org.androidaudioplugin.soundpack.sdk/-soundpack-provider/index.html">SoundpackProvider</a></div><div class="brief "><p class="paragraph">Serves the folders linked in <a href="-folder-registry/index.html">FolderRegistry</a> for one kind, from the index (§3.9).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1676815889%2FClasslikes%2F750953160" anchor-label="FolderRegistry" id="-1676815889%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-folder-registry/index.html"><span>Folder</span><wbr></wbr><span><span>Registry</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1676815889%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-folder-registry/index.html">FolderRegistry</a></div><div class="brief "><p class="paragraph">Manages the folders this app links and serves through <a href="-universal-folder-provider/index.html">UniversalFolderProvider</a>. The Manager and apps with their own UI use the same registry.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="722825641%2FClasslikes%2F750953160" anchor-label="HostSampleFolderProvider" id="722825641%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-host-sample-folder-provider/index.html"><span>Host</span><wbr></wbr><span>Sample</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="722825641%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-host-sample-folder-provider/index.html">HostSampleFolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="758099424%2FClasslikes%2F750953160" anchor-label="JsfxFolderProvider" id="758099424%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jsfx-folder-provider/index.html"><span>Jsfx</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="758099424%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-jsfx-folder-provider/index.html">JsfxFolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="49389900%2FClasslikes%2F750953160" anchor-label="LocalHostSampleFolderProvider" id="49389900%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-local-host-sample-folder-provider/index.html"><span>Local</span><wbr></wbr><span>Host</span><wbr></wbr><span>Sample</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="49389900%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-local-host-sample-folder-provider/index.html">LocalHostSampleFolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-347794493%2FClasslikes%2F750953160" anchor-label="LocalJsfxFolderProvider" id="-347794493%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-local-jsfx-folder-provider/index.html"><span>Local</span><wbr></wbr><span>Jsfx</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-347794493%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-local-jsfx-folder-provider/index.html">LocalJsfxFolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="934526535%2FClasslikes%2F750953160" anchor-label="LocalSf2FolderProvider" id="934526535%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-local-sf2-folder-provider/index.html"><span>Local</span><wbr></wbr><span>Sf2Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="934526535%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-local-sf2-folder-provider/index.html">LocalSf2FolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1205895937%2FClasslikes%2F750953160" anchor-label="LocalSfzFolderProvider" id="-1205895937%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-local-sfz-folder-provider/index.html"><span>Local</span><wbr></wbr><span>Sfz</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1205895937%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-local-sfz-folder-provider/index.html">LocalSfzFolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div><div class="brief "><p class="paragraph">Declare with <code class="lang-kotlin">android:authorities=&quot;${applicationId}.soundpack.local.sfz&quot;</code> and <code class="lang-kotlin">android:exported=&quot;false&quot;</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1573573059%2FClasslikes%2F750953160" anchor-label="ResourceTypes" id="-1573573059%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-resource-types/index.html"><span>Resource</span><wbr></wbr><span><span>Types</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1573573059%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-resource-types/index.html">ResourceTypes</a></div><div class="brief "><p class="paragraph">The resource types an app offers for folders, kept in its settings: the default types (<a href="../org.androidaudioplugin.soundpack/-soundpack-kind/-companion/-b-u-i-l-t_-i-n.html">SoundpackKind.BUILT_IN</a>), as the user edited them, and the types the user added. Each has a label, a description and file types (<a href="../org.androidaudioplugin.soundpack/-file-patterns/index.html">FilePatterns</a>). The Soundpack Manager lets users edit them; an app that never does gets the defaults.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1523651446%2FClasslikes%2F750953160" anchor-label="Sf2FolderProvider" id="-1523651446%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-sf2-folder-provider/index.html"><span>Sf2Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1523651446%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-sf2-folder-provider/index.html">Sf2FolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="630893378%2FClasslikes%2F750953160" anchor-label="SfzFolderProvider" id="630893378%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-sfz-folder-provider/index.html"><span>Sfz</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="630893378%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-sfz-folder-provider/index.html">SfzFolderProvider</a> : <a href="-folder-provider/index.html">FolderProvider</a></div><div class="brief "><p class="paragraph">The Soundpack Manager's providers: <code class="lang-kotlin">${applicationId}.soundpack.&lt;kind&gt;</code>, exported with the kind's discovery action, and readable by every app like a pack app's provider (§3.6).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="708815029%2FClasslikes%2F750953160" anchor-label="SoundpackFolderPickerActivity" id="708815029%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-soundpack-folder-picker-activity/index.html"><span>Soundpack</span><wbr></wbr><span>Folder</span><wbr></wbr><span>Picker</span><wbr></wbr><span><span>Activity</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="708815029%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-soundpack-folder-picker-activity/index.html">SoundpackFolderPickerActivity</a> : <a href="https://developer.android.com/reference/kotlin/android/app/Activity.html">Activity</a></div><div class="brief "><p class="paragraph">Runs the system folder picker, then links the chosen folder in <a href="-folder-registry/index.html">FolderRegistry</a> for the kinds the user chose before (D6), imported or in place. No UI of its own and no Compose, so apps whose UI is ImGui or JUCE can use it (§3.9). Start it with <a href="-folder-registry/pick-folder-intent.html">FolderRegistry.pickFolderIntent</a> from the owning app with foreground launch privileges.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-416845488%2FClasslikes%2F750953160" anchor-label="TypesFolderProvider" id="-416845488%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-types-folder-provider/index.html"><span>Types</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-416845488%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-types-folder-provider/index.html">TypesFolderProvider</a> : <a href="https://developer.android.com/reference/kotlin/android/content/ContentProvider.html">ContentProvider</a></div><div class="brief "><p class="paragraph">Serves the folders linked as the resource types the user added (<a href="-resource-types/added.html">ResourceTypes.added</a>), all through one authority, <code class="lang-kotlin">${applicationId}.soundpack.types</code>, since a type defined at run time cannot declare a provider of its own (<a href="../org.androidaudioplugin.soundpack/-soundpack-contract/-types/index.html">SoundpackContract.Types</a>). <code class="lang-kotlin">types</code> lists them; <code class="lang-kotlin">types/&lt;id&gt;/…</code> is answered by a <a href="-folder-provider/index.html">FolderProvider</a> for that type, so the same rules apply as for the built-in kinds. The Soundpack Manager exports it with <a href="../org.androidaudioplugin.soundpack/-soundpack-contract/-types/-a-c-t-i-o-n.html">SoundpackContract.Types.ACTION</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="790769598%2FClasslikes%2F750953160" anchor-label="UniversalFolderProvider" id="790769598%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-universal-folder-provider/index.html"><span>Universal</span><wbr></wbr><span>Folder</span><wbr></wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="790769598%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-universal-folder-provider/index.html">UniversalFolderProvider</a> : <a href="../org.androidaudioplugin.soundpack.sdk/-universal-soundpack-provider/index.html">UniversalSoundpackProvider</a></div><div class="brief "><p class="paragraph">The same registry backs both the legacy views and this mixed, paged endpoint.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

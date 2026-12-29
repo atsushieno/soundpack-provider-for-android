@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>SoundpackContract</title>
+    <link href="../../../images/logo-icon.svg" rel="icon" type="image/svg">
+        <script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async="async"></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async="async"></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async="async"></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer="defer"></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async="async"></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer="defer"></script>
+</head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../../index.html" tabindex="1">
+                    soundpack-common
+            </a>
+        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
+                type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+0.2.0        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":soundpack-common/release">release</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
+                        data-role="dropdown-toggle"
+                        aria-controls="platform-tags-listbox"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Toggle source sets"
+                ></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":soundpack-common/release"
+                                       data-filter=":soundpack-common/release"/>
+                                <span class="checkbox--icon"></span>
+                                release
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
+                    type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    soundpack-common
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageIds="soundpack-common::org.androidaudioplugin.soundpack/SoundpackContract///PointingToDeclaration//750953160">
+  <div class="breadcrumbs"><a href="../../../index.html">soundpack-common</a><span class="delimiter">/</span><a href="../index.html">org.androidaudioplugin.soundpack</a><span class="delimiter">/</span><span class="current">SoundpackContract</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Soundpack</span><wbr></wbr><span><span>Contract</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">SoundpackContract</a></div><p class="paragraph">The wire contract shared by every soundpack provider and client: the names that end up in manifests, content URIs, cursors and saved projects (docs/PLAN.md §3.2–§3.3).</p><p class="paragraph">Provisional until the V1 freeze.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="272635366%2FClasslikes%2F750953160" anchor-label="Entries" id="272635366%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-entries/index.html"><span><span>Entries</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="272635366%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="-entries/index.html">Entries</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-942059745%2FClasslikes%2F750953160" anchor-label="Files" id="-942059745%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-files/index.html"><span><span>Files</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-942059745%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="-files/index.html">Files</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-22103135%2FClasslikes%2F750953160" anchor-label="Hub" id="-22103135%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-hub/index.html"><span><span>Hub</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-22103135%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="-hub/index.html">Hub</a></div><div class="brief "><p class="paragraph">The Soundpack Manager (the hub, docs/PLAN.md §3.6). Its providers follow the usual <code class="lang-kotlin">&lt;package&gt;.soundpack.&lt;kind&gt;</code> authorities, and every app can read them like a pack app's: a folder shared there reaches every soundpack app.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1688600956%2FClasslikes%2F750953160" anchor-label="Packs" id="1688600956%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-packs/index.html"><span><span>Packs</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1688600956%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="-packs/index.html">Packs</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2130221171%2FClasslikes%2F750953160" anchor-label="Route" id="-2130221171%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-route/index.html"><span><span>Route</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2130221171%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-route/index.html">Route</a></div><div class="brief "><p class="paragraph">A request against a provider, decoded from a content URI's path segments.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="697112413%2FClasslikes%2F750953160" anchor-label="Types" id="697112413%2FClasslikes%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-types/index.html"><span><span>Types</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="697112413%2FClasslikes%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="-types/index.html">Types</a></div><div class="brief "><p class="paragraph">Kinds defined at run time, such as the resource types a user adds in the Soundpack Manager for an app's own file format. They cannot each declare a provider, so one provider per app serves them all: authority <code class="lang-kotlin">&lt;package&gt;.soundpack.types</code>, action <a href="-types/-a-c-t-i-o-n.html">ACTION</a>. <code class="lang-kotlin">types</code> lists the kinds it serves, one row each (<a href="-types/-c-o-l-u-m-n-s.html">COLUMNS</a>); every other URI is the usual layout under <code class="lang-kotlin">types/&lt;kind id&gt;/</code> (<a href="-types/segments.html">segments</a>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1641742755%2FProperties%2F750953160" anchor-label="IDENTITY_SCHEME" id="-1641742755%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-i-d-e-n-t-i-t-y_-s-c-h-e-m-e.html"><span>IDENTITY_</span><wbr></wbr><span>SCHEME</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1641742755%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-i-d-e-n-t-i-t-y_-s-c-h-e-m-e.html">IDENTITY_SCHEME</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Scheme of saved identities; see <a href="../-soundpack-identity/index.html">SoundpackIdentity</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1947796291%2FProperties%2F750953160" anchor-label="KEY_KIND" id="1947796291%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-k-e-y_-k-i-n-d.html"><span>KEY_</span><wbr></wbr><span>KIND</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1947796291%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-k-e-y_-k-i-n-d.html">KEY_KIND</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1034371174%2FProperties%2F750953160" anchor-label="KEY_PROTOCOL_VERSION" id="1034371174%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-k-e-y_-p-r-o-t-o-c-o-l_-v-e-r-s-i-o-n.html"><span>KEY_</span><wbr></wbr><span>PROTOCOL_</span><wbr></wbr><span>VERSION</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1034371174%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-k-e-y_-p-r-o-t-o-c-o-l_-v-e-r-s-i-o-n.html">KEY_PROTOCOL_VERSION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="676222404%2FProperties%2F750953160" anchor-label="META_DATA_PACKS" id="676222404%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-t-a_-d-a-t-a_-p-a-c-k-s.html"><span>META_</span><wbr></wbr><span>DATA_</span><wbr></wbr><span>PACKS</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="676222404%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-t-a_-d-a-t-a_-p-a-c-k-s.html">META_DATA_PACKS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">&lt;meta-data&gt;</code> on a pack <code class="lang-kotlin">&lt;provider&gt;</code>, naming the <code class="lang-kotlin">@xml/</code> resource that declares its packs.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1611133719%2FProperties%2F750953160" anchor-label="METHOD_INFO" id="1611133719%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-t-h-o-d_-i-n-f-o.html"><span>METHOD_</span><wbr></wbr><span>INFO</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1611133719%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-t-h-o-d_-i-n-f-o.html">METHOD_INFO</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="945642709%2FProperties%2F750953160" anchor-label="METHOD_RESCAN" id="945642709%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-t-h-o-d_-r-e-s-c-a-n.html"><span>METHOD_</span><wbr></wbr><span>RESCAN</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="945642709%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-t-h-o-d_-r-e-s-c-a-n.html">METHOD_RESCAN</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="135581576%2FProperties%2F750953160" anchor-label="NAMESPACE" id="135581576%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-n-a-m-e-s-p-a-c-e.html"><span><span>NAMESPACE</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="135581576%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-n-a-m-e-s-p-a-c-e.html">NAMESPACE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Prefix of every Android-side identifier: actions, <code class="lang-kotlin">&lt;meta-data&gt;</code> names (D3).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1900797889%2FProperties%2F750953160" anchor-label="PATH_ENTRIES" id="1900797889%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-p-a-t-h_-e-n-t-r-i-e-s.html"><span>PATH_</span><wbr></wbr><span>ENTRIES</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1900797889%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-p-a-t-h_-e-n-t-r-i-e-s.html">PATH_ENTRIES</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1444848454%2FProperties%2F750953160" anchor-label="PATH_FILES" id="-1444848454%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-p-a-t-h_-f-i-l-e-s.html"><span>PATH_</span><wbr></wbr><span>FILES</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1444848454%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-p-a-t-h_-f-i-l-e-s.html">PATH_FILES</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1185812247%2FProperties%2F750953160" anchor-label="PATH_PACKS" id="1185812247%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-p-a-t-h_-p-a-c-k-s.html"><span>PATH_</span><wbr></wbr><span>PACKS</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1185812247%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-p-a-t-h_-p-a-c-k-s.html">PATH_PACKS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="172152910%2FProperties%2F750953160" anchor-label="PATH_REVISION" id="172152910%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-p-a-t-h_-r-e-v-i-s-i-o-n.html"><span>PATH_</span><wbr></wbr><span>REVISION</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="172152910%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-p-a-t-h_-r-e-v-i-s-i-o-n.html">PATH_REVISION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1245021030%2FProperties%2F750953160" anchor-label="PROTOCOL_VERSION" id="1245021030%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-p-r-o-t-o-c-o-l_-v-e-r-s-i-o-n.html"><span>PROTOCOL_</span><wbr></wbr><span>VERSION</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1245021030%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-p-r-o-t-o-c-o-l_-v-e-r-s-i-o-n.html">PROTOCOL_VERSION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">1</span></div><div class="brief "><p class="paragraph">Reported by <code class="lang-kotlin">call(METHOD_INFO)</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1465085695%2FProperties%2F750953160" anchor-label="SOURCE_APK" id="1465085695%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-o-u-r-c-e_-a-p-k.html"><span>SOURCE_</span><wbr></wbr><span>APK</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1465085695%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-o-u-r-c-e_-a-p-k.html">SOURCE_APK</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="638399633%2FProperties%2F750953160" anchor-label="SOURCE_FOLDER" id="638399633%2FProperties%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-o-u-r-c-e_-f-o-l-d-e-r.html"><span>SOURCE_</span><wbr></wbr><span>FOLDER</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="638399633%2FProperties%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-o-u-r-c-e_-f-o-l-d-e-r.html">SOURCE_FOLDER</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-374061487%2FFunctions%2F750953160" anchor-label="entriesSegments" id="-374061487%2FFunctions%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="entries-segments.html"><span>entries</span><wbr></wbr><span><span>Segments</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-374061487%2FFunctions%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="entries-segments.html"><span class="token function">entriesSegments</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">packId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1611920083%2FFunctions%2F750953160" anchor-label="fileSegments" id="1611920083%2FFunctions%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="file-segments.html"><span>file</span><wbr></wbr><span><span>Segments</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1611920083%2FFunctions%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="file-segments.html"><span class="token function">fileSegments</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">packId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">revision<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">path<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1277567368%2FFunctions%2F750953160" anchor-label="filesSegments" id="-1277567368%2FFunctions%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="files-segments.html"><span>files</span><wbr></wbr><span><span>Segments</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1277567368%2FFunctions%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="files-segments.html"><span class="token function">filesSegments</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">packId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-782448473%2FFunctions%2F750953160" anchor-label="isValidPackId" id="-782448473%2FFunctions%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-valid-pack-id.html"><span>is</span><wbr></wbr><span>Valid</span><wbr></wbr><span>Pack</span><wbr></wbr><span><span>Id</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-782448473%2FFunctions%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-valid-pack-id.html"><span class="token function">isValidPackId</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Pack ids are global (reverse-DNS, or <code class="lang-kotlin">saf-&lt;hash&gt;</code> for folders), so they are restricted to characters that survive every URI and file system unencoded.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="907153198%2FFunctions%2F750953160" anchor-label="isValidRevision" id="907153198%2FFunctions%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-valid-revision.html"><span>is</span><wbr></wbr><span>Valid</span><wbr></wbr><span><span>Revision</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="907153198%2FFunctions%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-valid-revision.html"><span class="token function">isValidRevision</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">revision<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1846252695%2FFunctions%2F750953160" anchor-label="packsSegments" id="-1846252695%2FFunctions%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="packs-segments.html"><span>packs</span><wbr></wbr><span><span>Segments</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1846252695%2FFunctions%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="packs-segments.html"><span class="token function">packsSegments</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1921617532%2FFunctions%2F750953160" anchor-label="route" id="-1921617532%2FFunctions%2F750953160" data-filterable-set=":soundpack-common/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":soundpack-common/release" data-filterable-set=":soundpack-common/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="route.html"><span><span>route</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1921617532%2FFunctions%2F750953160"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":soundpack-common/release"><div class="symbol monospace"><span class="token keyword">fun </span><a href="route.html"><span class="token function">route</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">segments<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-route/index.html">SoundpackContract.Route</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Decodes already percent-decoded path segments, as <code class="lang-kotlin">Uri.getPathSegments()</code> returns them.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

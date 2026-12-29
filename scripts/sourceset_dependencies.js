@@ -1,0 +1,1 @@
+sourceset_dependencies='{":soundpack-common/release":[]}'
