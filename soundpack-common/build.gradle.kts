@@ -1,8 +1,11 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.vanniktech.maven.publish)
 }
 
 version = libs.versions.soundpack.get()
+description = "Kotlin and C APIs for Android soundpack clients and providers."
 
 // Kotlin APIs and the C bridge ship together. Prefab exposes soundpack-common::soundpack.
 android {

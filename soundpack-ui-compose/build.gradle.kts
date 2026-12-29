@@ -1,9 +1,12 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.vanniktech.maven.publish)
 }
 
 version = libs.versions.soundpack.get()
+description = "Compose components for selecting soundpack resources and managing folders on Android."
 
 // Optional Compose picker, folder management screens and embedded panel service.
 android {

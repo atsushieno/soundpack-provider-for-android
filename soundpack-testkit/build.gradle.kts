@@ -1,8 +1,11 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.vanniktech.maven.publish)
 }
 
 version = libs.versions.soundpack.get()
+description = "Conformance tests and test providers for the Android soundpack protocol."
 
 // Used from device tests (androidTest) of providers and clients, here and in pack repositories.
 android {

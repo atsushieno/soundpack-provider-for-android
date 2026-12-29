@@ -20,6 +20,7 @@ junit = "4.13.2"
 test-ext-junit = "1.3.0"
 rules = "1.7.0"
 test-runner = "1.7.0"
+dokka = "2.3.0"
 vanniktech-maven-publish = "0.37.0"
 
 [libraries]
@@ -40,4 +41,5 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "test-ru
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 vanniktech-maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktech-maven-publish" }

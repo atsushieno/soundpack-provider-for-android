@@ -1,0 +1,9 @@
+// Stage only this build's Maven publications for downstream AAP builds.
+gradle.allprojects { p ->
+    p.plugins.withId("maven-publish") {
+        p.publishing.repositories.maven {
+            name = "ciStaging"
+            url = p.rootProject.layout.buildDirectory.dir("maven-staging").get().asFile
+        }
+    }
+}
