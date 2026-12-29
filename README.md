@@ -35,6 +35,12 @@ for the handoff between the client, Android and the provider.
 
 ## Build and test
 
+All AAR modules read their version from `versions.soundpack` in
+[`gradle/libs.versions.toml`](gradle/libs.versions.toml). Run
+`./gradlew publishToMavenLocal` to publish the public `soundpack-*` libraries
+under `org.androidaudioplugin.soundpack`. For example, use
+`org.androidaudioplugin.soundpack:soundpack-client:<version>` in a client app.
+
 ```sh
 ./gradlew assembleDebug :soundpack-contract:testDebugUnitTest
 ```

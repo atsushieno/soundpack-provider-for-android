@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+version = libs.versions.soundpack.get()
+
 // The C API (soundpack.h, soundpack_host.h; docs/PLAN.md §4), shipped as a prefab package:
 // consumers enable `buildFeatures { prefab = true }` and use
 // `find_package(soundpack-native REQUIRED CONFIG)` and `soundpack-native::soundpack` in CMake.

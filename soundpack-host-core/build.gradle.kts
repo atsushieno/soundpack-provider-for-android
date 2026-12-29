@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+version = libs.versions.soundpack.get()
+
 // The folder machinery shared by the hub and by apps that embed it (docs/PLAN.md §3.9):
 // no Compose, no Room, no coroutines.
 android {

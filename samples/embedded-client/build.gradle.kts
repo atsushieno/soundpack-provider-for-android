@@ -8,6 +8,7 @@ plugins {
 android {
     namespace = "org.androidaudioplugin.soundpack.sample.embedded"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
     defaultConfig {
         applicationId = "org.androidaudioplugin.soundpack.sample.embedded"
         minSdk = libs.versions.android.minSdk.get().toInt()

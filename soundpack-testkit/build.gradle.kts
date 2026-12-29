@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+version = libs.versions.soundpack.get()
+
 // Used from device tests (androidTest) of providers and clients, here and in pack repositories.
 android {
     namespace = "org.androidaudioplugin.soundpack.testkit"

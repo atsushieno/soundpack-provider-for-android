@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+version = libs.versions.soundpack.get()
+
 // Pure Kotlin on purpose (no android.* imports), so it can become a multiplatform module
 // later (docs/PLAN.md, D3). It is an Android library only to keep the build simple.
 android {
