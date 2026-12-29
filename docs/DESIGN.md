@@ -264,6 +264,25 @@ survive rescans and temporary storage loss. A replacement at the same path
 inherits them. Unlinking the folder removes them. Changes notify V2 readers
 without modifying the files, saved identities or access permissions.
 
+### Plugin selectors
+
+`SoundpackSelector` wraps the same picker in an expandable control. A plugin
+provides an `EntryQuery`, a loader for the selected identity and optional
+controls. The selector keeps selection and loading state per view. The plugin
+owns the running instrument and saves its identity across sessions.
+
+When folder management is enabled, **Folders** swaps the controls for the
+owner's folder panel in the existing view. For example, when AAP Host Sample
+displays Sfizz's native UI, Sfizz owns the panel and receives the folder grant.
+The DAW needs no Soundpack dependency or access to Sfizz's private folders.
+
+Only operations such as acquiring a grant or sharing a folder need a foreground
+launch. A service-hosted plugin can launch the picker when its visible host
+allows activity starts on the service binding. Otherwise, use
+`launchFolderIntent` to route requests through the owning app's foreground UI,
+or let users link folders in the standalone app. The picker activity is private
+to the owner. An unrelated host cannot start it directly.
+
 ### Folder workflow
 
 1. Show the owner of the collection and who can read it. List folders with their

@@ -22,7 +22,7 @@ for the handoff between the client, Android and the provider.
 | Module | What it is |
 | --- | --- |
 | `soundpack-common` | Kotlin and C APIs for discovery, browsing, publishing and managing folders. Includes the protocol definitions, metadata readers, JNI bridge and Prefab headers. |
-| `soundpack-ui-compose` | Optional `SoundpackPicker`, folder and type management, tag editing and the embedded panel service. |
+| `soundpack-ui-compose` | Optional `SoundpackPicker`, `SoundpackSelector`, folder and type management, tag editing and the embedded panel service. |
 | `soundpack-testkit` | `ProviderConformance` for V1 and `UniversalConformance` for V2, with controllable test providers. |
 | `app` | The Soundpack Manager (`org.androidaudioplugin.soundpack.manager`): folders shared with every soundpack app. |
 | `samples/` | One small pack APK per kind; `embedded-client`, an app with its own folders that also reads the hub; and `native-client`, which uses the C API from C++. |
@@ -143,6 +143,36 @@ Entries start untagged. A type such as `sf2` is independent of tags such as
 tab, choose usage tags to narrow results across
 providers. Select a file in a folder linked by the Manager and choose
 [**Edit tags**](docs/DESIGN.md#filtering-and-editing-tags) to change just that file.
+
+### Embedding a selector in a plugin
+
+Use `SoundpackSelector` in a Compose activity or service-hosted view. Keep the
+browser stable across recompositions. This example assumes the app declares
+the [private folder provider](#folders-and-types) and supplies its own loader
+and parameter controls.
+
+```kotlin
+SoundpackSelector(
+    browser = browser,
+    query = EntryQuery(type = "sfz"),
+    onLoad = { identity -> instrument.load(identity.format()) },
+    modifier = Modifier.fillMaxSize(),
+    placeholder = "Select instrument",
+    manageFolders = true,
+) {
+    InstrumentControls()
+}
+```
+
+The selector runs `onLoad` on `Dispatchers.IO` and accepts one load at a time.
+Return `true` to update the label and collapse the tree. A failed load keeps the
+previous selection and shows an error. The controls leave composition during
+loading and folder editing. Keep instrument state outside the controls.
+
+**Folders** opens the app's management panel inline with the query type
+preselected for new folders. **Done** returns to the selector. Omit
+`manageFolders` for a read-only browser. See the
+[foreground picker requirements](docs/DESIGN.md#plugin-selectors) for hosted views.
 
 ## Folders and types
 

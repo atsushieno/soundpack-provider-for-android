@@ -84,6 +84,18 @@ and unlink in both apps. Check that the UI identifies the owner and sharing scop
 Canceling selection leaves the old configuration intact. No client duplicates the
 folder form or type editor.
 
+### Reuse the selector in plugin views
+
+`soundpack-ui-compose` includes [`SoundpackSelector`](DESIGN.md#plugin-selectors).
+Sfizz uses it for browsing and inline folder management. The plugin supplies
+the resource query, loader and parameter controls.
+
+**Regression check.** Open Sfizz's native UI in AAP Host Sample. Load the
+bundled piano, cancel a folder picker, then link a test folder in place.
+Verify that Android names Sfizz as the grant recipient, the new SFZ loads in
+the same plugin instance, and unlinking removes the registration. Repeat the
+selector check in the standalone app.
+
 ## 5. Embed management across processes
 
 - Implement the [panel service and client helper](DESIGN.md#embedded-panel).

@@ -37,6 +37,7 @@ fun SoundpackFoldersScreen(
 }
 
 /** All foreground operations are delegated so the panel also works in a view host. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FolderPanel(registry: FolderRegistry, initial: SoundpackKind? = null,
                          done: (() -> Unit)? = null, foreground: (Intent) -> Unit) {

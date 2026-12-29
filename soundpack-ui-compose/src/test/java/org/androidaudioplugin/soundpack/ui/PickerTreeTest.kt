@@ -1,6 +1,10 @@
 package org.androidaudioplugin.soundpack.ui
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.androidaudioplugin.soundpack.EntryQuery
 import org.androidaudioplugin.soundpack.SoundpackContract
@@ -21,6 +25,51 @@ class PickerTreeTest {
         val collection = SoundpackBrowser.Collection(source, pack, null, SoundpackV2.READY)
         val entry = SoundpackClient.Entry(pack, path, path.substringAfterLast('/'), group, emptyList(), null)
         return SoundpackBrowser.Item(collection, entry, listOf("sfz"), setOf("instrument"), null)
+    }
+
+    @Test fun selectorCommitsOnlySuccessfulLoadsAndAllowsRetry() = runBlocking {
+        val state = SelectorState()
+        val first = item("Keys/Piano.sfz", "Keys")
+        val second = item("Bass.sfz", "")
+        val caller = Thread.currentThread()
+        state.expanded = true
+        state.load(first) {
+            assertNotSame(caller, Thread.currentThread())
+            assertEquals(first.identity, it)
+            true
+        }
+        assertFalse(state.expanded)
+        state.expanded = true
+        state.load(second) { false }
+        assertSame(first, state.selected)
+        assertTrue(state.expanded)
+        assertTrue(state.error!!.contains("Bass.sfz"))
+        state.load(second) { error("Storage disconnected") }
+        assertEquals("Storage disconnected", state.error)
+        assertSame(first, state.selected)
+        state.load(second) { true }
+        assertNull(state.error)
+        assertSame(second, state.selected)
+        assertFalse(state.expanded)
+    }
+
+    @Test fun selectorPreventsConcurrentLoadsAndReleasesBusyStateOnCancellation() = runBlocking {
+        val state = SelectorState()
+        val first = item("Piano.sfz", "")
+        val started = CompletableDeferred<Unit>()
+        val job = launch {
+            state.load(first) {
+                started.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        started.await()
+        state.load(item("Bass.sfz", "")) { throw AssertionError("Concurrent load") }
+        assertSame(first, state.loading)
+        job.cancelAndJoin()
+        assertNull(state.selected)
+        assertNull(state.loading)
+        assertNull(state.error)
     }
 
     @Test fun foldersPrecedeFilesAndUseThePublishedGroup() {

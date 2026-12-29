@@ -15,6 +15,7 @@ import kotlinx.coroutines.*
 import org.androidaudioplugin.soundpack.SoundpackKind
 import org.androidaudioplugin.soundpack.host.FolderRegistry
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExportsScreen(registry: FolderRegistry) {
     val context = LocalContext.current

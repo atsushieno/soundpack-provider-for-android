@@ -338,10 +338,9 @@ class FolderRegistry private constructor(context: Context) {
     }
 
     /** An intent for [SoundpackFolderPickerActivity]: the system picker, then linking for
-     * [kinds], which the user chose before (D6), imported or in place. Start it from one of
-     * your own activities in the foreground. Never start it from a UI that another app is
-     * showing (an AAP plugin UI in a host): Android blocks that, and the design does not ask
-     * hosts to lift it (docs/PLAN.md §3.9, "Where setup happens"). */
+     * [kinds], imported or in place. Launch on user request from a foreground activity
+     * or a bound service whose visible host allows activity starts. The activity is
+     * private to the folder owner. */
     fun pickFolderIntent(kinds: Set<SoundpackKind>, import: Boolean = false, initialUri: Uri? = null): Intent =
         Intent(context, SoundpackFolderPickerActivity::class.java).apply {
             putExtra(EXTRA_KINDS, kinds.map(SoundpackKind::id).toTypedArray())
