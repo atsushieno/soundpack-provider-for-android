@@ -3,7 +3,7 @@ plugins {
 }
 
 // A native app that uses the C API (soundpack.h, soundpack_host.h) through the prefab package,
-// as a JUCE or SDL app would: C++ built with c++_shared, linking soundpack-native::soundpack.
+// as a JUCE or SDL app would: C++ built with c++_shared, linking soundpack-common::soundpack.
 // Its device tests are the Phase 5 checks of the C API.
 android {
     namespace = "org.androidaudioplugin.soundpack.sample.nativeclient"
@@ -40,7 +40,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":soundpack-native"))
+    implementation(project(":soundpack-common"))
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)

@@ -21,28 +21,33 @@ for the handoff between the client, Android and the provider.
 
 | Module | What it is |
 | --- | --- |
-| `soundpack-contract` | V2 discovery, filters, types, content URI layout, columns, `commons-soundpack://` identities, path rules, SF2 preset reader, SFZ reference scanner. Pure Kotlin. |
-| `soundpack-provider-sdk` | Universal and V1 provider base classes, APK asset publishing and named metadata readers. |
-| `soundpack-client` | `SoundpackBrowser` for V2 and V1, plus the original `SoundpackClient` for V1 discovery, catalog (and a live `Flow`), opening saved identities, prefetching an instrument's files (`PackSession.prefetch`), `materialize` for path-only engines. |
-| `soundpack-native` | The C API for native engines (`soundpack.h`, `soundpack_host.h`), as a prefab package: entries with their metadata, sessions with file descriptors, mappings and prefetch, `materialize`, and linked folders. Pure C, so it needs no C++ runtime. |
+| `soundpack-common` | Kotlin and C APIs for discovery, browsing, publishing and managing folders. Includes the protocol definitions, metadata readers, JNI bridge and Prefab headers. |
+| `soundpack-ui-compose` | Optional `SoundpackPicker`, folder and type management, tag editing and the embedded panel service. |
 | `soundpack-testkit` | `ProviderConformance` for V1 and `UniversalConformance` for V2, with controllable test providers. |
-| `soundpack-host-core` | Linked folders without any UI toolkit: `FolderRegistry`, the folder index, `UniversalFolderProvider`, and a picker activity that links in one step. |
-| `soundpack-host-ui` | Optional Compose folder management: `SoundpackFoldersScreen` / `SoundpackFoldersActivity` and the optional panel service. |
-| `soundpack-ui-compose` | `SoundpackPicker`: every readable pack's entries as a tree. |
 | `app` | The Soundpack Manager (`org.androidaudioplugin.soundpack.manager`): folders shared with every soundpack app. |
 | `samples/` | One small pack APK per kind; `embedded-client`, an app with its own folders that also reads the hub; and `native-client`, which uses the C API from C++. |
-| `spikes/` | Phase 0 throwaway APKs. |
+| `spikes/` | Phase 0 experiments, excluded by default. See the [runbook](docs/spikes.md#build-and-install). |
+
+Only application modules include the shared launcher artwork and license from
+[`shared/app/`](shared/app/). Each app declares its icon in its own manifest.
 
 ## Build and test
 
-All AAR modules read their version from `versions.soundpack` in
-[`gradle/libs.versions.toml`](gradle/libs.versions.toml). Run
-`./gradlew publishToMavenLocal` to publish the public `soundpack-*` libraries
-under `org.androidaudioplugin.soundpack`. For example, use
-`org.androidaudioplugin.soundpack:soundpack-client:<version>` in a client app.
+Only the public `soundpack-*` libraries use `versions.soundpack` from
+[`gradle/libs.versions.toml`](gradle/libs.versions.toml) and ship as AARs in CI.
+Run `./gradlew publishToMavenLocal` to publish them
+under `org.androidaudioplugin.soundpack`. Kotlin and C++ consumers use the same
+`org.androidaudioplugin.soundpack:soundpack-common:<version>` dependency.
+Both optional libraries bring in `soundpack-common` transitively. Use
+`soundpack-testkit` in `androidTestImplementation` for device tests.
+
+When upgrading from the split AARs, replace the contract, client, provider,
+folder and native dependencies with `soundpack-common`. Replace both Compose
+dependencies with `soundpack-ui-compose`. Kotlin imports and C header names
+stay the same. Update the [CMake package and target](#from-native-code) as well.
 
 ```sh
-./gradlew assembleDebug :soundpack-contract:testDebugUnitTest
+./gradlew assembleDebug testDebugUnitTest
 ```
 
 The device tests read the sample packs through Binder, so install those first:
@@ -52,7 +57,7 @@ The device tests read the sample packs through Binder, so install those first:
 ```
 
 ```sh
-./gradlew :soundpack-client:connectedDebugAndroidTest
+./gradlew :soundpack-common:connectedDebugAndroidTest :soundpack-testkit:connectedDebugAndroidTest
 ```
 
 To exercise the embedded panel, install the Manager and use an unlocked phone
@@ -107,7 +112,7 @@ through the system folder picker (in English):
 
 ## Browse with Kotlin
 
-Use the client library on an IO thread. Observe each source independently and
+Use `SoundpackBrowser` from `soundpack-common` on an IO thread. Observe each source independently and
 replace that source's pages when it changes. This example selects loops that
 also carry the sample tag.
 
@@ -141,7 +146,7 @@ providers. Select a file in a folder linked by the Manager and choose
 
 ## Folders and types
 
-Depend on `soundpack-host-core` and declare one private endpoint for all types.
+Depend on `soundpack-common` and declare one private endpoint for all types.
 
 ```xml
 <provider
@@ -160,10 +165,10 @@ includes dependencies and all other non-hidden files in the folder.
 For an indexed entry, call `FolderRegistry.entryTags(id, path)` on an IO thread
 to read its inherited and effective tags. Pass the desired set to
 `setEntryTags(id, path, usage)` or pass `null` to restore the folder defaults.
-Compose hosts can use `EditEntryTagsButton(registry, item.identity)` from
-`soundpack-host-ui` for the current picker selection.
+Compose apps can use `EditEntryTagsButton(registry, item.identity)` from
+`soundpack-ui-compose` for the current picker selection.
 
-`soundpack-host-ui` provides `SoundpackFoldersScreen` and
+`soundpack-ui-compose` provides `SoundpackFoldersScreen` and
 `SoundpackFoldersActivity`. For remote management, see the service and
 activity declarations in [the Manager manifest](app/src/main/AndroidManifest.xml).
 A foreground Android client resolves `ManagementTarget.resolve(context, source)`
@@ -178,11 +183,11 @@ copy. Remove it in the same tab. The original URI stays out of the catalog.
 
 ## From native code
 
-Depend on `soundpack-native`, enable `buildFeatures { prefab = true }`, and link it in CMake:
+Depend on `soundpack-common`, enable `buildFeatures { prefab = true }`, and link it in CMake:
 
 ```cmake
-find_package(soundpack-native REQUIRED CONFIG)
-target_link_libraries(your-engine PRIVATE soundpack-native::soundpack)
+find_package(soundpack-common REQUIRED CONFIG)
+target_link_libraries(your-engine PRIVATE soundpack-common::soundpack)
 ```
 
 Call `soundpack_init()` once, from a thread that has a `JNIEnv` (JUCE apps pass
@@ -197,7 +202,7 @@ Use `soundpack_host.h` to register folders from native clients.
 
 ## Publishing a pack
 
-Depend on `soundpack-provider-sdk`, keep assets uncompressed and declare a
+Depend on `soundpack-common`, keep assets uncompressed and declare a
 single provider. See [the SFZ example](samples/sample-sfz-pack/src/main/AndroidManifest.xml)
 for dual publication.
 

@@ -3,8 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// The Soundpack Manager (the hub, docs/PLAN.md §3.6, §3.9): the host core behind exported
-// providers, so that folders shared here reach every soundpack app.
+// The Manager exports its folder providers to other soundpack apps.
 android {
     namespace = "org.androidaudioplugin.soundpack.manager"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -27,7 +26,6 @@ android {
 }
 
 dependencies {
-    implementation(project(":soundpack-host-ui"))
     implementation(project(":soundpack-ui-compose"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)

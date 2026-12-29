@@ -5,7 +5,7 @@ plugins {
 
 version = libs.versions.soundpack.get()
 
-// Compose pieces for soundpack clients: the entry picker (docs/PLAN.md §4).
+// Optional Compose picker, folder management screens and embedded panel service.
 android {
     namespace = "org.androidaudioplugin.soundpack.ui"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -23,9 +23,10 @@ android {
 }
 
 dependencies {
-    api(project(":soundpack-client"))
+    api(project(":soundpack-common"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
     implementation(libs.coroutines.android)
     testImplementation(libs.junit)
 }

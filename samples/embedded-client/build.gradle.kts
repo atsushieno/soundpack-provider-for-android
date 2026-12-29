@@ -3,8 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// An app that embeds the host core: it links its own folders, with no Soundpack Manager
-// installed (docs/PLAN.md D1, Phase 2 gate).
+// This sample links private folders without requiring Soundpack Manager.
 android {
     namespace = "org.androidaudioplugin.soundpack.sample.embedded"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -29,7 +28,6 @@ android {
 }
 
 dependencies {
-    implementation(project(":soundpack-host-ui"))
     implementation(project(":soundpack-ui-compose"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)

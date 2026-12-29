@@ -206,7 +206,7 @@ and selects **Copy and share**. Only the completed local copy is listed.
 ## Reusable resource management UI
 
 The Manager, embedded sample and remote panel use the same folder controls from
-`soundpack-host-ui`. The native sample hosts the panel in a plain Android view.
+`soundpack-ui-compose`. The native sample hosts the panel in a plain Android view.
 Browsing and opening sounds stay independent of management.
 
 The screenshots below show the running apps on a Pixel 11 Pro Fold.

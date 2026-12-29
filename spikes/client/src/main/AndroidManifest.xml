@@ -12,7 +12,10 @@
         </intent>
     </queries>
 
-    <application android:label="Spike Client">
+    <application
+        android:label="Spike Client"
+        android:icon="@mipmap/ic_soundpack"
+        android:roundIcon="@mipmap/ic_soundpack">
         <activity
             android:name=".MainActivity"
             android:exported="true">

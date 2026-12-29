@@ -21,8 +21,13 @@ adb logcat -s SoundpackSpike
 Build and install
 -----------------
 
+The default build excludes these experiments. Enable them for a single Gradle
+invocation with `-PincludeSpikes=true`.
+
 ```bash
-./gradlew assembleDebug
+./gradlew -PincludeSpikes=true \
+  :spikes:client:assembleDebug :spikes:hub:assembleDebug \
+  :spikes:pack:assembleDebug :spikes:invisible:assembleDebug
 ```
 
 ```bash
@@ -90,7 +95,7 @@ still working:
 - hub upgrade:
 
   ```bash
-  ./gradlew :spikes:hub:assembleDebug -PspikeVersionCode=2
+  ./gradlew -PincludeSpikes=true :spikes:hub:assembleDebug -PspikeVersionCode=2
   ```
 
   ```bash

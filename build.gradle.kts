@@ -9,20 +9,22 @@ subprojects {
 
     // Keep our launcher artwork out of the libraries consumed by other apps.
     plugins.withId("com.android.application") {
-        dependencies.add("implementation", project(":app-icon"))
-    }
-
-    // Prefix the standalone version with v so Gradle won't infer a Maven "release" classifier.
-    plugins.withId("com.android.library") {
-        extensions.configure<BasePluginExtension> {
-            archivesName.set("${project.name}-v${libs.versions.soundpack.get()}")
+        extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+            sourceSets.getByName("main") {
+                res.directories.add("$rootDir/shared/app/res")
+                assets.directories.add("$rootDir/shared/app/assets")
+            }
         }
     }
 
-    // Only the public Soundpack libraries participate in publishToMavenLocal.
+    // Only public libraries get versioned archives and Maven publications.
     if (name.startsWith("soundpack-")) {
         apply(plugin = "maven-publish")
         plugins.withId("com.android.library") {
+            // Prefix the standalone version with v so Gradle won't infer a Maven "release" classifier.
+            extensions.configure<BasePluginExtension> {
+                archivesName.set("${project.name}-v${libs.versions.soundpack.get()}")
+            }
             extensions.configure<com.android.build.api.dsl.LibraryExtension> {
                 publishing {
                     singleVariant("release") { withSourcesJar() }

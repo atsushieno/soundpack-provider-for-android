@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Soundpack Embedded Sample">
+    <application
+        android:label="Soundpack Embedded Sample"
+        android:icon="@mipmap/ic_soundpack"
+        android:roundIcon="@mipmap/ic_soundpack">
         <activity
             android:name=".MainActivity"
             android:exported="true">

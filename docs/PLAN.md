@@ -26,7 +26,7 @@ survive a rescan and that retagging preserves saved identities and file access.
 ## 1. Define the contract and test fixtures
 
 - Add V2 discovery, routes, runtime type definitions, pack namespaces and named
-  metadata queries to `soundpack-contract`. Reuse the saved identity parser.
+  metadata queries to `soundpack-common`. Reuse the saved identity parser.
 - Extend `soundpack-testkit` with a mixed collection, a custom type and a provider
   that can delay scans, disconnect and return conflicting metadata.
 - Specify the optional management capability separately from file access. Define
@@ -41,7 +41,7 @@ metadata.
 ## 2. Upgrade readers before changing publishers
 
 - Add universal discovery, paged queries, exact lookup and named metadata to
-  `soundpack-client` and `soundpack-native`. Update the picker to observe changes
+  the Kotlin and C APIs in `soundpack-common`. Update the picker to observe changes
   per provider and continue when another provider fails.
 - Retain discovery of V1 per-kind providers, local folders and
   `org.androidaudioplugin.soundpack.types.V1`. Preserve formats and identity
@@ -56,12 +56,12 @@ when one disconnects.
 
 ## 3. Publish packs and migrate folders
 
-- Add universal providers to `soundpack-provider-sdk`. Supply replaceable
+- Add universal providers to `soundpack-common`. Supply replaceable
   `filename` and `sf2.presets` implementations. Keep parsing out of listing queries.
 - Publish V2 alongside existing V1 endpoints. Preserve original ids, kinds,
   paths, revisions and access limits. Retain ambiguous entries on their original
   endpoints until they can be resolved safely.
-- Migrate host-core registrations, grants, imports and edited types in place.
+- Migrate folder registrations, grants, imports and edited types in place.
   Convert each folder-kind association into an assignment rule. Add incremental
   discovery, invalidation and recovery for removable storage.
 
@@ -75,8 +75,8 @@ open. Verify completed imports survive and changed files refresh on reconnection
 
 Build the [folder workflow](DESIGN.md#folder-workflow) on the existing
 `SoundpackFoldersScreen` and `SoundpackFoldersActivity`. Move reusable type
-editing and folder controls into `soundpack-host-ui`. Keep registry operations
-in `soundpack-host-core`. Use the shared screen in the Manager and the embedded
+editing and folder controls into `soundpack-ui-compose`. Keep registry operations
+in `soundpack-common`. Use the shared screen in the Manager and the embedded
 sample. Support a compact, single-pane layout and an expanded list with details.
 
 **Acceptance.** Exercise add, type selection, both storage modes, retry, rescan

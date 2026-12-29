@@ -23,5 +23,5 @@ android {
 }
 
 dependencies {
-    implementation(project(":soundpack-provider-sdk"))
+    implementation(project(":soundpack-common"))
 }

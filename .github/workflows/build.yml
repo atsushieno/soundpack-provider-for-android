@@ -34,7 +34,7 @@ jobs:
       with:
         name: soundpack-apps-and-libs
         path: |
-          ./*/build/outputs/aar/*-release.aar
+          ./soundpack-*/build/outputs/aar/*-v*-release.aar
           app/build/outputs/apk/debug/*.apk
           samples/*/build/outputs/apk/debug/*.apk
 

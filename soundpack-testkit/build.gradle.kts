@@ -9,6 +9,7 @@ android {
     namespace = "org.androidaudioplugin.soundpack.testkit"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = libs.versions.android.minSdk.get().toInt()
     }
     compileOptions {
@@ -18,6 +19,9 @@ android {
 }
 
 dependencies {
-    api(project(":soundpack-contract"))
-    api(project(":soundpack-provider-sdk"))
+    api(project(":soundpack-common"))
+
+    // The browser fixtures need their own local provider authority, separate from the folder tests.
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

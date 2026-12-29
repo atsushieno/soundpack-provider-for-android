@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- No activity: this app only publishes a pack. -->
-    <application android:label="Soundpack Sample JSFX">
+    <application
+        android:label="Soundpack Sample JSFX"
+        android:icon="@mipmap/ic_soundpack"
+        android:roundIcon="@mipmap/ic_soundpack">
         <provider
             android:name="org.androidaudioplugin.soundpack.sdk.JsfxAssetPackProvider"
             android:authorities="${applicationId}.soundpack.jsfx"

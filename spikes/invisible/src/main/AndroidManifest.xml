@@ -3,7 +3,10 @@
     <!-- S1 negative control. The client does not declare this action in <queries>, so
          queryIntentContentProviders() must not return this provider. If it does, the S1
          positive result proves nothing. -->
-    <application android:label="Spike Invisible">
+    <application
+        android:label="Spike Invisible"
+        android:icon="@mipmap/ic_soundpack"
+        android:roundIcon="@mipmap/ic_soundpack">
         <provider
             android:name=".InvisibleProvider"
             android:authorities="${applicationId}.soundpack.sfz"

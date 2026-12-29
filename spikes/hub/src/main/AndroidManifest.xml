@@ -8,7 +8,10 @@
         android:name="org.androidaudioplugin.soundpack.spike.hub.permission.READ"
         android:protectionLevel="signature" />
 
-    <application android:label="Spike Hub">
+    <application
+        android:label="Spike Hub"
+        android:icon="@mipmap/ic_soundpack"
+        android:roundIcon="@mipmap/ic_soundpack">
         <activity
             android:name=".MainActivity"
             android:exported="true">
