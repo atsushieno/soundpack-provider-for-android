@@ -94,6 +94,6 @@ internal class AppExports(private val context: Context) {
 
 class ManagerProvider : UniversalFolderProvider() {
     private val exports by lazy { AppExports(requireNotNull(context)) }
-    override fun collections() = super.collections() + exports.all()
-    override fun collection(id: String) = exports.pack(id) ?: super.collection(id)
+    override fun sources() = super.sources() + exports.all()
+    override fun source(id: String) = exports.pack(id) ?: super.source(id)
 }

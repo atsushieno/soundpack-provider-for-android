@@ -220,14 +220,54 @@ class FolderRegistry private constructor(context: Context) {
     /** Use the actual source of a picker selection. Another hub may publish the same pack ID. */
     fun ownsEntry(selection: SoundpackIdentity): Boolean =
         selection.via != null && selection.via == universal &&
-            index.paths(selection.packId, selection.entryPath).any()
+            local(selection.packId, selection.entryPath).let { (id, path) -> index.paths(id, path).any() }
+
+    private class Mappings(val all: List<UriMapping>) {
+        val byPack = all.groupBy { it.uri.packId }
+        val bySource = all.groupBy { it.sourceId }
+    }
+    private val mappingLock = Any()
+    // Each file open looks here, so keep them in memory. Only this process edits them.
+    @Volatile private var mappingCache: Mappings? = null
+    private fun cachedMappings() = mappingCache ?: synchronized(mappingLock) {
+        mappingCache ?: Mappings(index.mappings()).also { mappingCache = it }
+    }
+
+    /** The URIs the user gave to files, ordered by pack id and path. Blocking. */
+    fun uriMappings(): List<UriMapping> = cachedMappings().all
+    /** Mappings whose URIs name the pack [id]. */
+    internal fun mappingsOfPack(id: String): List<UriMapping> = cachedMappings().byPack[id].orEmpty()
+    /** Mappings that point into the pack [id]. */
+    internal fun mappingsInto(id: String): List<UriMapping> = cachedMappings().bySource[id].orEmpty()
+    internal fun mappedPackIds(): Set<String> = cachedMappings().byPack.keys
+
+    /** The mapping a URI from this app stands for; null when the user gave it none. */
+    fun uriMapping(uri: SoundpackIdentity): UriMapping? =
+        if (index.folder(uri.packId) != null) null else mappingsOfPack(uri.packId).firstOrNull { it.uri.entryPath == uri.entryPath }
+
+    /** Removes [remove], then adds [put], replacing mappings of the same URIs, all or nothing.
+     * A mapping may point to a file that is not here (yet). Blocking. */
+    fun updateUriMappings(put: Collection<UriMapping>, remove: Collection<UriMapping> = emptyList()) {
+        for (id in put.map { it.uri.packId }.distinct())
+            index.folder(id)?.let { throw IllegalArgumentException("$id already is the folder ${it.displayName}. Use another pack ID.") }
+        synchronized(mappingLock) {
+            index.updateMappings(put, remove)
+            mappingCache = null
+        }
+        notifyChanged()
+    }
+
+    /** The folder and path behind an entry, which the user may have given another URI. */
+    private fun local(id: String, path: String): Pair<String, String> =
+        uriMapping(SoundpackIdentity(SoundpackKind.SFZ.id, id, path))?.let { it.sourceId to it.path } ?: (id to path)
 
     /** Read one indexed entry without touching the source file. Call off the UI thread. */
     fun entryTags(id: String, path: String): EntryTags {
-        val entry = requireNotNull(index.paths(id, V2.path(path)).firstOrNull()) {
+        val (folder, file) = local(id, V2.path(path))
+        val entry = requireNotNull(index.paths(folder, file).firstOrNull()) {
             "This entry is not available in the folder index."
         }
-        val inherited = entry.kinds.mapNotNull(::kind).flatMap { types.assignment(id, it).usage }.toSet()
+        val inherited = entry.kinds.mapNotNull(::kind).flatMap { types.assignment(folder, it).usage }.toSet()
         return EntryTags(inherited, entry.usage(inherited))
     }
 
@@ -237,7 +277,8 @@ class FolderRegistry private constructor(context: Context) {
         require(usage.orEmpty().none { it.isBlank() }) { "A usage tag cannot be blank." }
         val inherited = entryTags(id, path).inherited
         val desired = usage ?: inherited
-        index.setTags(id, path, desired - inherited, inherited - desired)
+        val (folder, file) = local(id, path)
+        index.setTags(folder, file, desired - inherited, inherited - desired)
         notifyChanged()
     }
 
@@ -269,7 +310,8 @@ class FolderRegistry private constructor(context: Context) {
 
     /** Unlinks the folder, deletes its imported copy and gives its grant back. Saved
      * identities pointing into it become unavailable (or resolve through the hub, if the hub
-     * has the same folder). */
+     * has the same folder). URIs the user gave to its files are kept: they work again once the
+     * folder is back, or point to another copy. */
     fun remove(id: String) {
         // Wait for a running scan, so that it cannot write files into a removed folder.
         val row = synchronized(scanLock) {

@@ -142,6 +142,45 @@ class FolderV2Test {
             registry.setEntryTags(id, first.entryPath, null)
             assertEquals(setOf("sample", "loop", "drums"), browser.resolve(first).usage)
 
+            // A URI of the user's own: listed once, and the old identity still opens.
+            val given = UriMapping.parseUri("commons-soundpack://${type.id}/org.example.test/Loops/two.wav")
+            registry.updateUriMappings(listOf(UriMapping(given, id, "more/two.wav")))
+            try {
+                val mapped = browser.entries(browser.packs(source).single { it.pack.id == given.packId }).single()
+                assertEquals(given.copy(via = source.authority), mapped.identity)
+                assertEquals(listOf("one.wav"), items().map { it.entry.path })
+                for (saved in listOf(given, first.copy(entryPath = "more/two.wav")))
+                    browser.open(saved).use { assertEquals("wave", it.openEntry().createInputStream().use { s -> s.readBytes().decodeToString() }) }
+                assertTrue("only entries are shared", runCatching { browser.open(given).openFile("Loops/other.txt") }.isFailure)
+                assertTrue(registry.ownsEntry(mapped.identity))
+                registry.setEntryTags(given.packId, given.entryPath, setOf("mapped"))
+                assertEquals(setOf("mapped"), registry.entryTags(id, "more/two.wav").usage)
+                assertEquals(setOf("mapped"), browser.resolve(given).usage)
+                registry.setEntryTags(given.packId, given.entryPath, null)
+                assertThrows(IllegalArgumentException::class.java) {
+                    registry.updateUriMappings(listOf(UriMapping(given.copy(packId = id), id, "more/two.wav")))
+                }
+            } finally { registry.updateUriMappings(emptyList(), registry.uriMappings().filter { it.uri.packId == given.packId }) }
+            assertEquals(2, items().size)
+
+            // An instrument finds its samples next to it, wherever the folder is.
+            val instruments = registry.types.add("Instruments", "", listOf("two.wav"), SoundpackKind.ReadScope.WHOLE_TREE)
+            val instrument = UriMapping.parseUri("commons-soundpack://${instruments.id}/org.example.test/Kit/two.wav")
+            try {
+                registry.applyRules(id, setOf(instruments))
+                registry.updateUriMappings(listOf(UriMapping(instrument, id, "more/two.wav")))
+                browser.open(instrument).use { session ->
+                    assertEquals("wave", session.openFile("Kit/other.txt").createInputStream().use { it.readBytes().decodeToString() })
+                    assertEquals(listOf("Kit/other.txt", "Kit/two.wav"), session.files.map { it.path })
+                    assertTrue("outside of the instrument's folder", runCatching { session.openFile("one.wav") }.isFailure)
+                }
+            } finally {
+                registry.updateUriMappings(emptyList(), registry.uriMappings().filter { it.uri.packId == instrument.packId })
+                registry.applyRules(id, setOf(type))
+                registry.removeType(instruments.id)
+            }
+            assertEquals(2, items().size)
+
             registry.types.update(type.withPresentation(filePatterns = listOf("*")))
             val wrongTree = DocumentsContract.buildTreeDocumentUri(app.packageName + ".tree", "another")
             assertThrows(IllegalArgumentException::class.java) { registry.restoreAccess(id, wrongTree) }

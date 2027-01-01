@@ -11,7 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -31,7 +30,7 @@ import org.androidaudioplugin.soundpack.ui.SoundpackPicker
 import org.androidaudioplugin.soundpack.ui.SoundpackTheme
 
 /** The Soundpack Manager: folders shared with every soundpack app, a browser over everything
- * installed, single files, and the file types folders are linked as. */
+ * installed, single files, the file types folders are linked as, and the URIs of the files. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -49,6 +48,7 @@ private enum class Page(val title: String, val icon: Int) {
     BROWSE("Browse", R.drawable.ic_browse),
     FILES("Files", R.drawable.ic_files),
     TYPES("Types", R.drawable.ic_types),
+    URIS("URIs", R.drawable.ic_uris),
 }
 
 @Composable
@@ -65,6 +65,7 @@ private fun HubScreen() {
                     Page.BROWSE -> BrowseScreen(registry)
                     Page.FILES -> FilesScreen(registry)
                     Page.TYPES -> TypesScreen(registry)
+                    Page.URIS -> UrisScreen(registry)
                 }
             }
         }
@@ -114,18 +115,19 @@ private fun BrowseScreen(registry: FolderRegistry) {
             onAvailableTagsChanged = { tags = it })
         selected?.let { entry ->
             Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(PackPath.fileName(entry.entryPath), style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(PackPath.parent(entry.entryPath), style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    EditEntryTagsButton(registry, entry) { usage ->
-                        val type = kinds.firstOrNull { it.id == kind }
-                        if (!usage.containsAll(filter) || type != null && !usage.containsAll(registry.types.definition(type).usage))
-                            selected = null
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(PackPath.fileName(entry.entryPath), style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(PackPath.parent(entry.entryPath), style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EditEntryTagsButton(registry, entry) { usage ->
+                            val type = kinds.firstOrNull { it.id == kind }
+                            if (!usage.containsAll(filter) || type != null && !usage.containsAll(registry.types.definition(type).usage))
+                                selected = null
+                        }
+                        // The entry is listed under its new URI.
+                        EditUriButton(registry, entry) { selected = null }
                     }
                 }
             }

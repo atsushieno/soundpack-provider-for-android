@@ -212,6 +212,11 @@ The Manager's **Files** tab accepts an individual document exported by another
 app. Confirm the published filename and resource type to create a shared offline
 copy. Remove it in the same tab. The original URI stays out of the catalog.
 
+The Manager's **URIs** tab gives files URIs that don't depend on where a download
+was extracted, and [exports and imports them](docs/DESIGN.md#give-a-file-its-uri).
+Apps with their own UI can use `FolderRegistry.uriMappings()` and
+`updateUriMappings(put, remove)`, and `UriMapping.encode` and `decode` for the file.
+
 ## From native code
 
 Depend on `soundpack-common`, enable `buildFeatures { prefab = true }`, and link it in CMake:

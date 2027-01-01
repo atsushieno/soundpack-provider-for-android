@@ -27,14 +27,37 @@ open class UniversalFolderProvider : UniversalSoundpackProvider() {
 
     override fun resourceTypes() = registry.servedKinds().map(registry.types::definition)
     override fun rescan(id: String?) = registry.rescanInBackground(id)
-    override fun collections(): List<PublishedPack> {
+
+    /** The packs this app has: its linked folders, and any that a subclass adds. */
+    protected open fun sources(): List<PublishedPack> {
         registry.ensureScannedOnce()
         return index.folders().map(::snapshot)
     }
 
-    override fun collection(id: String): PublishedPack? {
+    protected open fun source(id: String): PublishedPack? {
         registry.ensureScannedOnce()
         return index.folder(id)?.let(::snapshot)
+    }
+
+    /** The sources, and the packs named by the URIs the user gave to their files. The id of a
+     * source always means that source. */
+    override fun collections(): List<PublishedPack> {
+        val sources = sources().associateBy { it.record.id }
+        val mapped = registry.mappedPackIds() - sources.keys
+        if (mapped.isEmpty()) return sources.values.toList()
+        return sources.values.map { source -> listed(source) { it in mapped } } +
+            mapped.sorted().mapNotNull { MappedPack.of(it, registry.mappingsOfPack(it), sources::get) }
+    }
+
+    override fun collection(id: String): PublishedPack? = source(id)?.let { source -> listed(source) { source(it) == null } }
+        ?: registry.mappingsOfPack(id).takeIf { it.isNotEmpty() }?.let { MappedPack.of(id, it, ::source) }
+
+    private fun listed(source: PublishedPack, mapped: (String) -> Boolean): PublishedPack {
+        val mappings = registry.mappingsInto(source.record.id).ifEmpty { return source }
+        return MappedPack.unlisted(source) {
+            val packs = mappings.map { it.uri.packId }.distinct().filter(mapped).toSet()
+            mappings.filter { it.uri.packId in packs }.mapTo(HashSet()) { it.path }
+        }
     }
 
     private fun snapshot(row: FolderIndex.FolderRow): PublishedPack {
@@ -54,6 +77,7 @@ open class UniversalFolderProvider : UniversalSoundpackProvider() {
             fileCount = row.fileCount.takeIf { whole }, totalBytes = row.totalBytes.takeIf { whole })
         val readers = listOf(MetadataProvider.filename, MetadataProvider.sf2Presets)
         return object : PublishedPack(record, null, status, readers, "${row.revision}:${row.scannedAt}") {
+            override val sharesTree get() = whole
             private fun visible(path: String) = failed[id to path] != generation
             private fun published(entry: FolderIndex.PathRow): PublishedEntry? {
                 val path = entry.path

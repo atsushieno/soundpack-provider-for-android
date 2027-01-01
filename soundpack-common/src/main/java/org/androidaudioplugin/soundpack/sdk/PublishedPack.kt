@@ -53,6 +53,9 @@ abstract class PublishedPack(
 ) {
     val metadata = readers.associateBy { it.name }
 
+    /** Whether files other than entries can be read, such as an instrument's samples. */
+    open val sharesTree: Boolean get() = false
+
     init {
         require(SoundpackContract.isValidPackId(record.id) && SoundpackContract.isValidRevision(record.revision))
         require(namespace == null || V2.validNamespace(namespace, record.id))

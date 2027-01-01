@@ -274,6 +274,55 @@ survive rescans and temporary storage loss. A replacement at the same path
 inherits them. Unlinking the folder removes them. Changes notify V2 readers
 without modifying the files, saved identities or access permissions.
 
+### Give a file its URI
+
+A linked folder's pack ID is a hash of its location. That works for a folder that is
+in the same place everywhere, but not for a sound pack users download and extract
+themselves: on each device a saved project would need another URI. The user can
+therefore give any file in a linked folder, or in **Files**, a URI that names its content.
+
+```text
+commons-soundpack://sfz/org.example.orchestra/Strings/violin.sfz
+    → folder saf-3f…, VPO-3.2 (1)/Strings/violin.sfz
+```
+
+Select a file in **Browse** and choose **Set URI**, or use **Add URI** in the **URIs**
+tab. The URI has the [usual identity format](#preserve-project-identities), so clients
+need no changes. An option sets matching URIs for the other files around the chosen one.
+
+- The Manager publishes the URIs as live packs of their own in V2. The V1 endpoints
+  don't have them. Each file is listed once, under its URI. Its old identity still opens.
+- **An instrument finds its samples through the directories its URI and its path have in
+  common.** In the example the pack's root is `VPO-3.2 (1)`, so `../Samples/a.wav` still
+  works. Files outside of that root are not part of the pack. Self-contained types such as
+  SF2 share only the mapped files. When two instruments of a pack place different files at
+  one path, neither is served. Use separate pack IDs or directories for them.
+- The URI keeps the file's extension and cannot use the pack ID of a folder or file the
+  Manager already has. The URI's kind is listed first in `identity_kinds`. Tags stay with the file.
+- Mappings survive a rescan, a missing file and **Remove folder**. The **URIs** tab shows
+  which ones don't work, and can point them to another file.
+
+**Export** writes every mapping to a JSON file, and **Import** reads one. An import
+validates the whole file before it changes anything.
+
+```json
+{
+  "format": "soundpack-uri-mappings",
+  "version": 1,
+  "mappings": [{
+    "uri": "commons-soundpack://sfz/org.example.orchestra/Strings/violin.sfz",
+    "pack": "saf-3f…", "path": "VPO-3.2 (1)/Strings/violin.sfz", "size": 18230
+  }]
+}
+```
+
+`pack`, `path` and the optional `size` say where the file was on the exporting device.
+If it is there on this one too, it is used. Otherwise the import, and later **Find missing
+files**, look where the working URIs of the same pack imply, then for one file with the same
+name and size. Without a single best match the user chooses the file. An import replaces a
+working URI only if the file it names is on this device. The exported file reveals the names
+and paths of the mapped files, and nothing else about the folder.
+
 ### Plugin selectors
 
 `SoundpackSelector` wraps the same picker in an expandable control. A plugin
@@ -446,4 +495,5 @@ commons-soundpack://<kind>/<packId>/<entryPath>?rev=<revision>&via=<authority>
   of the same immutable revision for the user to resolve.
 - A folder without publisher metadata keeps its deterministic `saf-…` id derived
   from the SAF authority and tree document id, with a null namespace. A different
-  app may need a fresh folder grant.
+  app may need a fresh folder grant. Users can [give its files URIs](#give-a-file-its-uri)
+  that don't depend on the location.

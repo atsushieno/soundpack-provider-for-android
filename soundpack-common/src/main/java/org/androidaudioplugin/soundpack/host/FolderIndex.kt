@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDoneException
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.concurrent.atomic.AtomicLong
+import org.androidaudioplugin.soundpack.SoundpackIdentity
 import org.json.JSONArray
 
 /** The index of linked folders: what each folder holds, as of its last scan. Providers answer
@@ -70,11 +71,13 @@ internal class FolderIndex private constructor(context: Context) :
             PRIMARY KEY (folder_id, kind, path))""")
         db.execSQL(ENTRY_INDEX)
         db.execSQL(ENTRY_TAGS)
+        db.execSQL(URI_MAPPINGS)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // The index can always be rebuilt by a rescan, but the folder list (and its grants)
         // must survive.
+        if (oldVersion < 5) db.execSQL(URI_MAPPINGS)
         if (oldVersion < 4) db.execSQL(ENTRY_TAGS)
         if (oldVersion < 3) db.execSQL(ENTRY_INDEX)
         if (oldVersion < 2) {
@@ -238,6 +241,27 @@ internal class FolderIndex private constructor(context: Context) :
         }
     }
 
+    fun mappings(): List<UriMapping> = readableDatabase.query("uri_mappings",
+        arrayOf("kind", "pack_id", "entry_path", "source_id", "path", "size"), null, null, null, null, "pack_id, entry_path").use { c ->
+        buildList {
+            while (c.moveToNext()) add(UriMapping(SoundpackIdentity(c.getString(0), c.getString(1), c.getString(2)),
+                c.getString(3), c.getString(4), if (c.isNull(5)) null else c.getLong(5)))
+        }
+    }
+
+    fun updateMappings(put: Collection<UriMapping>, remove: Collection<UriMapping>) = writableDatabase.transaction {
+        for (mapping in remove)
+            delete("uri_mappings", "pack_id=? AND entry_path=?", arrayOf(mapping.uri.packId, mapping.uri.entryPath))
+        for (mapping in put) replaceOrThrow("uri_mappings", null, ContentValues().apply {
+            put("pack_id", mapping.uri.packId)
+            put("entry_path", mapping.uri.entryPath)
+            put("kind", mapping.uri.kind)
+            put("source_id", mapping.sourceId)
+            put("path", mapping.path)
+            put("size", mapping.size)
+        })
+    }
+
     private fun Cursor.tags(column: Int): Set<String> {
         if (isNull(column)) return emptySet()
         val tags = JSONArray(getString(column))
@@ -298,7 +322,12 @@ internal class FolderIndex private constructor(context: Context) :
         private const val ENTRY_TAGS = """CREATE TABLE entry_tags (
             folder_id TEXT NOT NULL, path TEXT NOT NULL, added TEXT NOT NULL, removed TEXT NOT NULL,
             PRIMARY KEY (folder_id, path))"""
-        private const val VERSION = 4
+        // Not tied to the folders table: a URI outlives the folder, until the user removes it.
+        private const val URI_MAPPINGS = """CREATE TABLE uri_mappings (
+            pack_id TEXT NOT NULL, entry_path TEXT NOT NULL, kind TEXT NOT NULL,
+            source_id TEXT NOT NULL, path TEXT NOT NULL, size INTEGER,
+            PRIMARY KEY (pack_id, entry_path))"""
+        private const val VERSION = 5
 
         @Volatile
         private var instance: FolderIndex? = null
