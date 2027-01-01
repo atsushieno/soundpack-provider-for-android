@@ -58,6 +58,21 @@ class SoundpackContractTest {
     }
 
     @Test
+    fun ariaXmlFiles() {
+        val aria = SoundpackKind.ARIA
+        assertEquals(aria, SoundpackKind.builtIn("aria"))
+        assertEquals(SoundpackKind.ReadScope.WHOLE_TREE, aria.readScope)
+        assertEquals(listOf("*.xml"), aria.filePatterns)
+        assertTrue(aria.isEntryCandidate("Kit/Kit.bank.xml"))
+        assertTrue(aria.isEntryCandidate("Kit/GUI/main.XML"))
+        assertFalse(aria.isEntryCandidate("Kit/Programs/01.sfz"))
+        assertEquals(listOf("aria"), SoundpackKind.identityKinds(listOf("aria"), "Kit/Kit.bank.xml"))
+        assertEquals(listOf("sfz"), SoundpackKind.identityKinds(listOf("sfz"), "Kit/Programs/01.sfz"))
+        // The ids end alike, but the authorities must not.
+        assertFalse(aria.matchesAuthority(SoundpackKind.SFZ_ARIA.authorityFor("com.example")))
+    }
+
+    @Test
     fun ariaBanksAndTheirSfzFiles() {
         val aria = SoundpackKind.SFZ_ARIA
         assertEquals(aria, SoundpackKind.builtIn("sfz.aria"))

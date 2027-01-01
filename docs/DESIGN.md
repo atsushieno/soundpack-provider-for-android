@@ -65,14 +65,18 @@ SoundFonts and add `usage=drums` to require a tag supplied by the owner.
 An untagged entry remains selectable in the unfiltered listing.
 
 A **resource type** is a saved selection by filename patterns, MIME types and usage
-tags. The Manager and embedding apps offer editable defaults for `sfz`, `sfz.aria`,
-`sf2`, `jsfx` and `hostsample`. Users can add their own types, rename them without changing their
+tags. The Manager and embedding apps offer editable defaults for `sfz`, `aria`,
+`sfz.aria`, `sf2`, `jsfx` and `hostsample`. Users can add their own types, rename them without changing their
 provider-local ids, remove them or reset defaults. Preserve unfamiliar tags.
+
+**ARIA** (`aria`) lists `*.xml`: the ARIA engine's banks, and its GUIs as well. The
+SFZ programs of the banks are readable files but not entries, so a player can only
+load them when the folder also has the SFZ type.
 
 **SFZ+ARIA** (`sfz.aria`) lists `*.sfz` and the ARIA engine's `*.bank.xml`. Its SFZ
 files are published as `sfz` too, so SFZ players find them, and saved projects keep
 working when a folder changes from one type to the other. The V1 endpoints don't
-serve this type.
+serve either ARIA type.
 
 Publishers can set pack and directory defaults and override them per entry. Linking
 a folder with a type copies its format criteria and assigns its tags to matching

@@ -156,6 +156,7 @@ class PickerTreeTest {
         assertEquals(SoundpackKind.SF2, folderKind(kinds, EntryQuery(type = "sf2")))
         assertEquals(SoundpackKind.SFZ, folderKind(kinds, EntryQuery(extensions = setOf(".sfz"))))
         assertEquals(SoundpackKind.SFZ_ARIA, folderKind(kinds, EntryQuery(extensions = setOf("xml", "sfz"))))
+        assertEquals(SoundpackKind.ARIA, folderKind(kinds, EntryQuery(extensions = setOf("xml"))))
         assertEquals(SoundpackKind.SF2, folderKind(kinds, EntryQuery(extensions = setOf("sf3"))))
         assertNull(folderKind(kinds, EntryQuery(type = "unknown")))
         assertNull(folderKind(kinds, EntryQuery()))
