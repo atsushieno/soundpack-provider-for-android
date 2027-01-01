@@ -50,7 +50,7 @@ class PanelUiTest {
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             waitForOrientation(landscape = false)
             button("Add folder").click()
-            button("Choose folder and link").click()
+            button("SFZ").click()
             button("Use this folder")
             // Back may go up a directory. Stop sending it as soon as the system picker leaves.
             val picker = device.currentPackageName

@@ -15,6 +15,7 @@ import androidx.lifecycle.*
 import androidx.savedstate.*
 import org.androidaudioplugin.soundpack.SoundpackV2.Panel as P
 import org.androidaudioplugin.soundpack.host.FolderRegistry
+import org.androidaudioplugin.soundpack.ui.SoundpackTheme
 
 /** Optional component. Sessions are addressed by the client's reply binder, never a global ID. */
 @android.annotation.TargetApi(30)
@@ -88,8 +89,8 @@ class ManagementViewService : Service() {
             val view = ComposeView(window)
             compose = view
             view.setContent {
-                MaterialTheme {
-                    Surface {
+                SoundpackTheme {
+                    Surface(color = MaterialTheme.colorScheme.surface) {
                         FolderPanel(FolderRegistry.get(this@ManagementViewService)) { intent ->
                             val action = PendingIntent.getActivity(this@ManagementViewService, ++nextRequest, intent,
                                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT)

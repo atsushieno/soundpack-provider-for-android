@@ -65,9 +65,14 @@ SoundFonts and add `usage=drums` to require a tag supplied by the owner.
 An untagged entry remains selectable in the unfiltered listing.
 
 A **resource type** is a saved selection by filename patterns, MIME types and usage
-tags. The Manager and embedding apps offer editable defaults for `sfz`, `sf2`, `jsfx`
-and `hostsample`. Users can add their own types, rename them without changing their
+tags. The Manager and embedding apps offer editable defaults for `sfz`, `sfz.aria`,
+`sf2`, `jsfx` and `hostsample`. Users can add their own types, rename them without changing their
 provider-local ids, remove them or reset defaults. Preserve unfamiliar tags.
+
+**SFZ+ARIA** (`sfz.aria`) lists `*.sfz` and the ARIA engine's `*.bank.xml`. Its SFZ
+files are published as `sfz` too, so SFZ players find them, and saved projects keep
+working when a folder changes from one type to the other. The V1 endpoints don't
+serve this type.
 
 Publishers can set pack and directory defaults and override them per entry. Linking
 a folder with a type copies its format criteria and assigns its tags to matching
@@ -77,8 +82,8 @@ queries. Applying edits to existing folder rules is a separate user action.
 On upgrade the owner clears the old single-ID default on built-in folder rules
 with no saved tag setting. Earlier versions stored automatically filled IDs and
 intentional tags identically for custom and explicitly edited types. Those
-settings are preserved. To remove one, clear **Usage tags** in **Types → Edit**,
-save, then choose **Apply current rules and storage** on the affected folder.
+settings are preserved. To remove one, open the type in **Types**, clear **Tags**,
+save, then choose **Use the new settings** on the affected folder.
 
 ## Query and open
 
@@ -199,9 +204,9 @@ can evolve independently of the protocol.
 
 <img src="images/manager-app-export.png" width="280" alt="Manager Exports tab with SF2 selected, a published filename of Sines.sf2, and Copy and share or Cancel actions">
 
-The Manager's **Exports** tab is a prototype for standalone documents. The user
-chooses an export from Android's document picker, reviews the published filename
-and selects **Copy and share**. Only the completed local copy is listed.
+The Manager's **Files** tab is a prototype for standalone documents. The user
+taps **Add file**, chooses it in Android's document picker, reviews the filename and
+type, and selects **Copy and share**. Only the completed local copy is listed.
 
 ## Reusable resource management UI
 
@@ -209,7 +214,8 @@ The Manager, embedded sample and remote panel use the same folder controls from
 `soundpack-ui-compose`. The native sample hosts the panel in a plain Android view.
 Browsing and opening sounds stay independent of management.
 
-The screenshots below show the running apps on a Pixel 11 Pro Fold.
+The screenshots below show the running apps on a Pixel 11 Pro Fold. Most predate the
+current layout, described under [Folder workflow](#folder-workflow).
 The earlier [folder concept](images/manager-folders.png) and
 [DAW concept](images/manager-embedded.png) illustrate the original design.
 
@@ -285,21 +291,30 @@ to the owner. An unrelated host cannot start it directly.
 
 ### Folder workflow
 
-1. Show the owner of the collection and who can read it. List folders with their
-   resource types, storage modes and availability. Offer retry or relink for a
-   disconnected source.
-2. **Add folder** lets the user choose a folder and resource type. **Manage types**
-   opens the shared type editor. Show which files the selected rule exposes,
-   including a whole-tree warning for instruments with dependencies.
-3. Offer **Use in place** for direct access or **Import a copy** for offline use.
-   Explain storage cost and availability. Confirm the scope before sharing.
-4. Show indexing and copy progress without blocking browsing. Allow changing
-   assignments or storage mode, rescanning and unlinking. Explain which local
-   copies will be removed. Never delete the original folder.
+1. **The list of folders is the first page.** It says who can read them and shows each
+   folder's name, location, number of sounds found, storage mode and any problem. An
+   app with private folders also lists, read-only, those shared by other apps.
+2. **Add folder** asks what the folder contains, then opens the system picker. A plugin
+   whose query implies the type goes straight to the picker. The user returns to the
+   list, where the new folder is highlighted while it is scanned. New folders are used
+   in place. In a shared collection each type states which files apps can read.
+3. Tapping a folder opens its settings: what it contains, **Keep an offline copy**,
+   **Scan again**, sharing and **Remove folder**. Unsaved choices show **Save changes**.
+   Removal explains which local copy is deleted. Never delete the original folder.
+4. Indexing and copy progress appears in the list without blocking browsing.
+5. **File types** opens the shared type editor. The Manager has it in its **Types** tab.
+
+Every page scrolls, as a plugin view can be small. The panel must not open dialogs or
+popups, because a hosted view has no window for them.
+
+**`soundpack-ui-compose` uses only stable Compose APIs.** The app decides which Compose
+version runs, and experimental functions change their signatures between versions.
+For example, `FlowRow` compiled against foundation 1.8 throws `NoSuchMethodError`
+with 1.10.
 
 | Shared collection in the Manager | Private collection in the embedded sample |
 | --- | --- |
-| <img src="images/manager-add-folder.png" width="285" alt="Manager add folder form with SFZ selected and a warning that the entire non-hidden tree is readable"> | <img src="images/embedded-private-folder.png" width="285" alt="Embedded sample's private folder form with SF2 selected and access restricted to matching files"> |
+| <img src="images/manager-add-folder.png" width="285" alt="Manager asking what a new folder contains, with the files each type makes readable"> | <img src="images/embedded-private-folder.png" width="285" alt="Embedded sample's private folder form with SF2 selected and access restricted to matching files"> |
 | SFZ instruments can refer to samples and includes elsewhere in the tree. | A SoundFont is self-contained. The app can limit access to matching files. |
 
 ### Embedded panel
@@ -316,9 +331,9 @@ provider.
 
 #### From folder selection to a playable resource
 
-In this example a user selects **SF2** and **Use in place** in the native sample,
-then taps **Choose folder and link**. After returning to the panel the user
-switches to **Import a copy** and applies the change.
+In this example a user taps **Add folder** in the native sample, chooses **SF2** and
+picks the folder. After returning to the list the user opens the folder, turns on
+**Keep an offline copy** and saves the change.
 
 | 1. Android grants the Manager access | 2. The native sample hosts the settings | 3. A different client opens the sound |
 | --- | --- | --- |

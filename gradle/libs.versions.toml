@@ -1,5 +1,5 @@
 [versions]
-soundpack = "0.2.0"
+soundpack = "0.3.0"
 
 ndk = "29.0.14206865"
 cmake = "3.31.5"

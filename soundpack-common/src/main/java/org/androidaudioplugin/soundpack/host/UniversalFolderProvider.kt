@@ -59,7 +59,7 @@ open class UniversalFolderProvider : UniversalSoundpackProvider() {
                 val path = entry.path
                 val ids = rules.keys.filter { it in entry.kinds }
                 if (ids.isEmpty() || !visible(path)) return null
-                return PublishedEntry(path, ids, entry.usage(ids.flatMap { rules.getValue(it).usage }.toSet()))
+                return PublishedEntry(path, SoundpackKind.identityKinds(ids, path), entry.usage(ids.flatMap { rules.getValue(it).usage }.toSet()))
             }
             override fun entry(path: String): PublishedEntry? {
                 val entry = partial?.entries?.get(path)?.let { FolderIndex.PathRow(path, it) }

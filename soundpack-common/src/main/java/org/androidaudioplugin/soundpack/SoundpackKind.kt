@@ -64,6 +64,10 @@ class SoundpackKind(
         val SFZ = SoundpackKind("sfz", ReadScope.WHOLE_TREE, "SFZ", listOf("*.sfz"),
             "Instruments for SFZ players such as AAP Sfizz. The whole folder is served, so samples and includes can be anywhere in it.")
 
+        /** SFZ with the banks of the ARIA engine, which name programs and their GUIs. */
+        val SFZ_ARIA = SoundpackKind("sfz.aria", ReadScope.WHOLE_TREE, "SFZ+ARIA", listOf("*.sfz", "*.bank.xml"),
+            "SFZ instruments with ARIA banks, for players that show their GUIs such as AAP Sfizz2. The whole folder is served, so samples, programs and images can be anywhere in it.")
+
         val SF2 = SoundpackKind("sf2", ReadScope.ENTRIES_ONLY, "SF2", listOf("*.sf2", "*.sf3"),
             "SoundFonts for SF2 players such as USF2Plugin. Only the SoundFont files are served.")
 
@@ -76,11 +80,16 @@ class SoundpackKind(
         val HOST_SAMPLE = SoundpackKind("hostsample", ReadScope.ENTRIES_ONLY, "Host Sample", listOf("*.wav"),
             "Songs or excerpts used to audition an effect in a host. Match other audio formats by editing this type.")
 
-        val BUILT_IN = listOf(SFZ, SF2, JSFX, HOST_SAMPLE)
+        val BUILT_IN = listOf(SFZ, SFZ_ARIA, SF2, JSFX, HOST_SAMPLE)
 
         fun isValidId(id: String) = id.length <= 128 && idPattern.matches(id) && id !in reservedIds
 
         fun builtIn(id: String): SoundpackKind? = BUILT_IN.firstOrNull { it.id == id }
+
+        /** The kinds [path] is published as, from a folder linked as [ids]. An SFZ file is SFZ in an
+         * ARIA folder as well: projects save the kind, so a folder can move between the two. */
+        internal fun identityKinds(ids: List<String>, path: String): List<String> =
+            if (SFZ_ARIA.id in ids && SFZ.id !in ids && PackPath.extension(path) == "sfz") listOf(SFZ.id) + ids else ids
 
         /** The kind of a saved identity: a built-in one, or one known only by its id, such as a
          * kind the user defined in the Soundpack Manager. Clients need no more than the id. */

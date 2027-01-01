@@ -92,13 +92,13 @@ class HubGateTest {
         context.startActivity(context.packageManager.getLaunchIntentForPackage(SoundpackContract.Hub.PACKAGE)!!
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         device.wait(Until.findObject(By.text("Folders")), 15_000)!!.click()
-        // The hub lists folders one kind at a time; remove it as SFZ, then as SF2.
-        for (kind in listOf("SFZ", "SF2")) {
-            device.wait(Until.findObject(By.text(kind)), 10_000)!!.click()
-            device.wait(Until.findObject(By.scrollable(true)), 10_000)?.scrollUntil(Direction.DOWN, Until.findObject(By.text(NAME)))
-            device.wait(Until.findObject(By.hasChild(By.text(NAME))), 10_000)!!.findObject(By.text("Remove")).click()
-            device.wait(Until.gone(By.text(NAME)), 10_000)
-        }
+        device.wait(Until.findObject(By.scrollable(true)), 10_000)?.scrollUntil(Direction.DOWN, Until.findObject(By.text(NAME)))
+        device.wait(Until.findObject(By.text(NAME)), 10_000)!!.click()
+        device.wait(Until.findObject(By.scrollable(true)), 10_000)?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Remove folder")))
+        device.wait(Until.findObject(By.text("Remove folder").enabled(true)), 10_000)!!.click()
+        device.wait(Until.findObject(By.scrollable(true)), 10_000)?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Remove")))
+        device.wait(Until.findObject(By.text("Remove").enabled(true)), 10_000)!!.click()
+        device.wait(Until.gone(By.text(NAME)), 10_000)
         TestSupport.waitFor(description = "the hub to stop serving the folder") {
             (folderId !in hubPackIds(hubSfz) && folderId !in hubPackIds(hubSf2)).takeIf { it }
         }

@@ -12,7 +12,7 @@ providers remain accessible through the V1 adapter.
 
 | Manage a shared folder | Embed the Manager in another app | Browse a linked SoundFont |
 | --- | --- | --- |
-| <img src="docs/images/manager-add-folder.png" width="220" alt="Manager sharing an SFZ folder"> | <img src="docs/images/native-panel-folder.png" width="220" alt="Native sample hosting the Manager's SF2 folder form"> | <img src="docs/images/embedded-client-soundfont.png" width="220" alt="A client displaying the Sine Lead and Sine Pad presets"> |
+| <img src="docs/images/manager-add-folder.png" width="220" alt="Manager asking what the new folder contains"> | <img src="docs/images/native-panel-folder.png" width="220" alt="Native sample hosting the Manager's SF2 folder form"> | <img src="docs/images/embedded-client-soundfont.png" width="220" alt="A client displaying the Sine Lead and Sine Pad presets"> |
 
 See the [folder grant and import walkthrough](docs/DESIGN.md#from-folder-selection-to-a-playable-resource)
 for the handoff between the client, Android and the provider.
@@ -165,12 +165,13 @@ SoundpackSelector(
 ```
 
 The selector runs `onLoad` on `Dispatchers.IO` and accepts one load at a time.
-Return `true` to update the label and collapse the tree. A failed load keeps the
+Without controls below it, the tree is always visible. With controls it opens on
+demand. Return `true` to update the label and collapse the tree. A failed load keeps the
 previous selection and shows an error. The controls leave composition during
 loading and folder editing. Keep instrument state outside the controls.
 
-**Folders** opens the app's management panel inline with the query type
-preselected for new folders. **Done** returns to the selector. Omit
+**Folders** opens the app's folder list inline. **Add folder** there goes straight to
+the system picker, using the query's type or the first type matching its extensions. **Done** returns to the selector. Omit
 `manageFolders` for a read-only browser. See the
 [foreground picker requirements](docs/DESIGN.md#plugin-selectors) for hosted views.
 
@@ -207,7 +208,7 @@ its layout when a service is available. The provider owns the picker and grant.
 Use `target.launch(activity)` when only an activity is available. The native
 sample demonstrates both options without Compose.
 
-The Manager's Exports tab accepts an individual document exported by another
+The Manager's **Files** tab accepts an individual document exported by another
 app. Confirm the published filename and resource type to create a shared offline
 copy. Remove it in the same tab. The original URI stays out of the catalog.
 

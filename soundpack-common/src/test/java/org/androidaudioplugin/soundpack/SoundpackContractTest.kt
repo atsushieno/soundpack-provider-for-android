@@ -58,6 +58,23 @@ class SoundpackContractTest {
     }
 
     @Test
+    fun ariaBanksAndTheirSfzFiles() {
+        val aria = SoundpackKind.SFZ_ARIA
+        assertEquals(aria, SoundpackKind.builtIn("sfz.aria"))
+        assertEquals(SoundpackKind.ReadScope.WHOLE_TREE, aria.readScope)
+        assertTrue(aria.isEntryCandidate("Kit/Kit.bank.xml"))
+        assertTrue(aria.isEntryCandidate("Kit/Programs/01.sfz"))
+        assertFalse("a GUI is not an instrument", aria.isEntryCandidate("Kit/GUI/main.xml"))
+        assertFalse(SoundpackKind.SFZ.isEntryCandidate("Kit/Kit.bank.xml"))
+
+        // Projects saved with an SFZ folder keep working when it becomes an ARIA one.
+        assertEquals(listOf("sfz", "sfz.aria"), SoundpackKind.identityKinds(listOf("sfz.aria"), "Kit/01.SFZ"))
+        assertEquals(listOf("sfz.aria"), SoundpackKind.identityKinds(listOf("sfz.aria"), "Kit/Kit.bank.xml"))
+        assertEquals(listOf("sfz"), SoundpackKind.identityKinds(listOf("sfz"), "Kit/01.sfz"))
+        assertTrue(EntryQuery(type = "sfz").matches("Kit/01.sfz", null, emptySet(), ResourceType.from(SoundpackKind.SFZ)))
+    }
+
+    @Test
     fun filePatterns() {
         assertTrue(FilePatterns.matches("*.inst", "Strings.INST"))
         assertFalse(FilePatterns.matches("*.inst", "Strings.ins"))

@@ -9,7 +9,7 @@ import org.androidaudioplugin.soundpack.client.SoundpackClient
 internal sealed class PickerNode<T>(val key: String, val title: String) {
     class Leaf<T>(key: String, title: String, val value: T, val detail: String) : PickerNode<T>(key, title)
 
-    class Folder<T>(key: String, title: String) : PickerNode<T>(key, title) {
+    class Folder<T>(key: String, title: String, val detail: String = "") : PickerNode<T>(key, title) {
         private val folders = mutableMapOf<String, Folder<T>>()
         val children = mutableListOf<PickerNode<T>>()
         var count = 0
@@ -36,9 +36,10 @@ internal sealed class PickerNode<T>(val key: String, val title: String) {
     }
 }
 
-internal fun <T> packFolder(pack: SoundpackClient.Pack): PickerNode.Folder<T> {
-    val source = if (pack.source == SoundpackContract.SOURCE_FOLDER) "folder" else "app"
-    return PickerNode.Folder(pack.id, "${pack.label} ($source)")
+/** [appName] gives the label of a package: an authority means nothing to users. */
+internal fun <T> packFolder(pack: SoundpackClient.Pack, appName: (String) -> String): PickerNode.Folder<T> {
+    val source = if (pack.source == SoundpackContract.SOURCE_FOLDER) "Folder" else "App"
+    return PickerNode.Folder(pack.id, pack.label, "$source · ${appName(pack.endpoint.packageName)}")
 }
 
 internal class PickerResults(
@@ -46,27 +47,28 @@ internal class PickerResults(
     val tags: List<String> = emptyList(),
 )
 
-internal fun pickerResults(items: List<Item>, usageFilter: Set<String>, reportTags: Boolean): PickerResults {
+internal fun pickerResults(items: List<Item>, usageFilter: Set<String>, reportTags: Boolean,
+                           appName: (String) -> String = { it }): PickerResults {
     val tags = if (reportTags) items.flatMapTo(mutableSetOf()) { it.usage }.sortedWith(String.CASE_INSENSITIVE_ORDER)
         else emptyList()
     val matches = if (usageFilter.isEmpty()) items else items.filter { it.usage.containsAll(usageFilter) }
-    return PickerResults(browserTree(matches), tags)
+    return PickerResults(browserTree(matches, appName), tags)
 }
 
-internal fun browserTree(items: List<Item>): List<PickerNode.Folder<Item>> {
+internal fun browserTree(items: List<Item>, appName: (String) -> String = { it }): List<PickerNode.Folder<Item>> {
     val roots = linkedMapOf<String, PickerNode.Folder<Item>>()
     for (alternatives in items.groupBy { it.entry.pack.id to it.entry.path }.values) {
         // Prefer the universal view of a mirror, but keep distinct immutable publications selectable.
         val ordered = alternatives.sortedBy { it.collection.source.legacy != null }
         val pack = ordered.first().entry.pack
-        val root = roots.getOrPut(pack.id) { packFolder(pack) }
+        val root = roots.getOrPut(pack.id) { packFolder(pack, appName) }
         val copies = if (pack.live) ordered.take(1)
             else ordered.distinctBy { it.collection.source.endpoint.packageName to it.entry.pack.revision }
         for (item in copies) {
             val source = item.collection.source
             val revision = item.entry.pack.revision
             val detail = listOfNotNull(item.usage.joinToString().ifEmpty { null },
-                if (copies.size > 1) "${source.authority} · $revision" else null).joinToString(" · ")
+                if (copies.size > 1) "${appName(source.endpoint.packageName)} · version $revision" else null).joinToString(" · ")
             root.add(item.entry, item, detail, if (pack.live) "" else "${source.endpoint.packageName}:$revision")
         }
     }

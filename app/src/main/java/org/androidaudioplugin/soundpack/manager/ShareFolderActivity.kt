@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -15,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -35,6 +40,7 @@ import kotlinx.coroutines.withContext
 import org.androidaudioplugin.soundpack.SoundpackContract
 import org.androidaudioplugin.soundpack.SoundpackKind
 import org.androidaudioplugin.soundpack.host.FolderRegistry
+import org.androidaudioplugin.soundpack.ui.SoundpackTheme
 
 /** "Share with Soundpack Manager" (docs/PLAN.md §3.9): an app hands over a folder it linked.
  * The grant arrives with READ | PERSISTABLE | PREFIX in the ClipData (spike S6) and is
@@ -45,6 +51,7 @@ import org.androidaudioplugin.soundpack.host.FolderRegistry
  * link it locally still see it once. */
 class ShareFolderActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val tree = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
         val registry = FolderRegistry.get(this)
@@ -54,13 +61,14 @@ class ShareFolderActivity : ComponentActivity() {
         val senderLabel = sender?.let { runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(it, 0)).toString() }.getOrNull() } ?: sender ?: "An app"
         setResult(RESULT_CANCELED)
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
+            SoundpackTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     val scope = rememberCoroutineScope()
                     var chosen by remember { mutableStateOf(offered) }
                     var import by remember { mutableStateOf(false) }
-                    var status by remember { mutableStateOf<String?>(null) }
-                    Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    var sharing by remember { mutableStateOf(false) }
+                    var error by remember { mutableStateOf<String?>(null) }
+                    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (tree == null) {
                             Text("Nothing to share", style = MaterialTheme.typography.headlineSmall)
                             Button(onClick = { finish() }) { Text("Close") }
@@ -68,35 +76,38 @@ class ShareFolderActivity : ComponentActivity() {
                         }
                         val name = DocumentsContract.getTreeDocumentId(tree).substringAfterLast(':')
                         Text("Share $name with Soundpack Manager?", style = MaterialTheme.typography.headlineSmall)
-                        Text("$senderLabel offers this folder. Every soundpack app will be able to read it, as the kinds below.")
+                        Text("$senderLabel offers this folder. All soundpack apps will be able to use it as:")
                         // The app uses it as these kinds; without any, the user says what it is for.
                         (if (offered.isEmpty()) served else offered).forEach { kind ->
                             // The whole row, label included, toggles it.
                             Row(Modifier.toggleable(kind in chosen, role = Role.Checkbox) { chosen = if (it) chosen + kind else chosen - kind },
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = kind in chosen, onCheckedChange = null)
-                                Text(kind.label + if (kind.readScope == SoundpackKind.ReadScope.WHOLE_TREE) " · All non-hidden files" else " · " + kind.filePatterns.joinToString())
+                                Text(kind.label + if (kind.readScope == SoundpackKind.ReadScope.WHOLE_TREE) " · every file, except hidden ones" else " · " + kind.filePatterns.joinToString())
                             }
                         }
                         Row(Modifier.selectable(!import, role = Role.RadioButton) { import = false }, verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = !import, onClick = null)
-                            Text("Use it in place: no copy, slower loading")
+                            Text("Read it from the original folder")
                         }
                         Row(Modifier.selectable(import, role = Role.RadioButton) { import = true }, verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = import, onClick = null)
-                            Text("Import a copy: loads fast and works without the folder, takes storage")
+                            Text("Keep an offline copy: loads faster, takes up storage")
                         }
-                        status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (sharing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = chosen.isNotEmpty() && status == null, onClick = {
-                                status = if (import) "Importing… A large folder can take minutes." else "Sharing…"
+                            Button(enabled = chosen.isNotEmpty() && !sharing, onClick = {
+                                sharing = true
+                                error = null
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) { registry.link(tree, chosen, import) }
                                         setResult(RESULT_OK)
                                         finish()
                                     } catch (e: Exception) {
-                                        status = "Cannot share it: ${e.message}"
+                                        error = "Cannot share it: ${e.message}"
+                                        sharing = false
                                     }
                                 }
                             }) { Text("Share") }

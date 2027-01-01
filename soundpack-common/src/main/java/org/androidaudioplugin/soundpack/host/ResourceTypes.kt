@@ -24,8 +24,8 @@ class ResourceTypes private constructor(context: Context) {
     /** The default types first, then the added ones, in the order they were added. */
     fun all(): List<SoundpackKind> = SoundpackKind.BUILT_IN.map { kind(it.id)!! } + added()
 
-    /** The types the user added. */
-    fun added(): List<SoundpackKind> = read(KEY_ADDED).toList()
+    /** The types the user added. One whose id became a default type since then is that type now. */
+    fun added(): List<SoundpackKind> = read(KEY_ADDED).filter { !it.isBuiltIn }.toList()
 
     /** A type as the user sees it now, or null when there is no such type. */
     fun kind(id: String): SoundpackKind? {

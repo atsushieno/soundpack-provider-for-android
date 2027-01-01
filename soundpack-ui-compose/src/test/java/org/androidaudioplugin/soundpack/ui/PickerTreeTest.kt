@@ -77,8 +77,9 @@ class PickerTreeTest {
         val roots = browserTree(listOf(bass, item("alpha", ""), item("kit", "drums"),
             item("lead", "Keys"), item("beta", ""), item("Click", "")))
         assertEquals(6, roots.single().count)
-        assertEquals(listOf("Sounds (folder)", "drums", "Keys", "alpha", "beta", "Click"),
+        assertEquals(listOf("Sounds", "drums", "Keys", "alpha", "beta", "Click"),
             visibleRows(roots, emptySet()).map { it.node.title })
+        assertEquals("Folder · test.app", roots.single().detail)
         val expanded = visibleRows(roots, setOf("test.pack/Keys", "test.pack/Keys/Lower"))
         assertEquals(listOf(0, 1, 1, 2, 3, 2, 1, 1, 1), expanded.map { it.depth })
         val leaf = expanded[4].node as PickerNode.Leaf
@@ -94,7 +95,7 @@ class PickerTreeTest {
         val initial = visibleRows(browserTree(listOf(first, second)), open)
         val roots = browserTree(listOf(first, second, item("B/piano", "B"), item("A/organ", "A")))
         val updated = visibleRows(roots, open)
-        assertEquals(listOf("Sounds (folder)", "A", "organ", "piano", "B", "Sounds (folder)", "A"),
+        assertEquals(listOf("Sounds", "A", "organ", "piano", "B", "Sounds", "A"),
             updated.map { it.node.title })
         assertEquals(initial[2].node.key, updated[3].node.key)
         assertEquals(updated.size, updated.distinctBy { it.node.key }.size)
@@ -150,6 +151,16 @@ class PickerTreeTest {
         assertTrue(pickerResults(all, setOf("unknown"), true).roots.isEmpty())
     }
 
+    @Test fun foldersAddedFromASelectorUseTheQueriedType() {
+        val kinds = SoundpackKind.BUILT_IN
+        assertEquals(SoundpackKind.SF2, folderKind(kinds, EntryQuery(type = "sf2")))
+        assertEquals(SoundpackKind.SFZ, folderKind(kinds, EntryQuery(extensions = setOf(".sfz"))))
+        assertEquals(SoundpackKind.SFZ_ARIA, folderKind(kinds, EntryQuery(extensions = setOf("xml", "sfz"))))
+        assertEquals(SoundpackKind.SF2, folderKind(kinds, EntryQuery(extensions = setOf("sf3"))))
+        assertNull(folderKind(kinds, EntryQuery(type = "unknown")))
+        assertNull(folderKind(kinds, EntryQuery()))
+    }
+
     @Test fun mirrorsPreferUniversalButKeepDistinctImmutableRevisionsAndPublishers() {
         val preferred = item("piano", "")
         val legacy = item("piano", "", legacy = true)
@@ -159,7 +170,7 @@ class PickerTreeTest {
         val leaves = roots.single().children.filterIsInstance<PickerNode.Leaf<SoundpackBrowser.Item>>()
         assertEquals(listOf(preferred, older, copy), leaves.map { it.value })
         assertEquals(3, leaves.distinctBy { it.key }.size)
-        assertTrue(leaves.last().detail.contains("other.app.provider · 1"))
+        assertTrue(leaves.last().detail.contains("other.app · version 1"))
 
         val live = item("piano", "", live = true)
         val mirror = item("piano", "", live = true, pkg = "other.app", legacy = true)

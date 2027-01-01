@@ -5,13 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,6 +36,7 @@ fun SoundpackPicker(
     /** Change it to reload the catalog. */
     refreshKey: Any? = null,
 ) = key(client) {
+    val context = LocalContext.current
     var roots by remember { mutableStateOf<List<PickerNode.Folder<SoundpackClient.Entry>>?>(null) }
     var failures by remember { mutableStateOf(emptyList<SoundpackClient.Failure>()) }
 
@@ -40,7 +44,7 @@ fun SoundpackPicker(
         client.catalogFlow()
             .map { catalog ->
                 catalog to catalog.packs.map { pack ->
-                    val root = packFolder<SoundpackClient.Entry>(pack)
+                    val root = packFolder<SoundpackClient.Entry>(pack) { appLabel(context, it) }
                     runCatching { client.entries(pack) }.getOrDefault(emptyList()).forEach { root.add(it, it) }
                     root.sort()
                     root
@@ -61,7 +65,7 @@ fun SoundpackPicker(
             roots.isNullOrEmpty() -> Text("No ${client.kind.id.uppercase()} content found. Install a pack, or link a folder.", Modifier.padding(12.dp))
         }
         failures.forEach {
-            Text("${it.endpoint.authority}: ${it.error.message}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text("Cannot read sounds from ${appLabel(context, it.endpoint.packageName)}: ${it.error.message}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     })
 }
@@ -85,13 +89,12 @@ internal fun <T> PickerList(
             val leaf = node as? PickerNode.Leaf
             val active = leaf != null && isSelected(leaf.value)
             val colors = MaterialTheme.colorScheme
-            val prefix = if (leaf != null) "• " else if (row.expanded) "▼ " else "▶ "
             Row(
                 Modifier.fillMaxWidth()
                     .background(when {
                         active -> colors.secondaryContainer
                         row.depth == 0 -> colors.surfaceContainer
-                        else -> colors.surface
+                        else -> Color.Transparent
                     })
                     .semantics {
                         if (leaf == null) stateDescription = if (row.expanded) "Expanded" else "Collapsed"
@@ -101,15 +104,19 @@ internal fun <T> PickerList(
                         else toggled = if (node.key in toggled) toggled - node.key else toggled + node.key
                     }
                     .heightIn(min = 48.dp)
-                    .padding(start = (12 + row.depth.coerceAtMost(6) * 16).dp, end = 12.dp),
+                    .padding(start = (8 + row.depth.coerceAtMost(6) * 16).dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (leaf != null) Icon(Icons.Sound, null, Modifier.size(20.dp),
+                    tint = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
+                else Icon(Icons.Expand, null, Modifier.size(20.dp).rotate(if (row.expanded) 0f else -90f), tint = colors.onSurfaceVariant)
+                val detail = when (node) { is PickerNode.Leaf -> node.detail; is PickerNode.Folder -> node.detail }
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                    Text(prefix + node.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    Text(node.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = if (leaf == null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium)
-                    if (leaf != null && leaf.detail.isNotEmpty()) {
-                        Text(leaf.detail, Modifier.padding(start = 12.dp),
+                    if (detail.isNotEmpty()) {
+                        Text(detail, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
@@ -118,7 +125,6 @@ internal fun <T> PickerList(
                     Text(node.count.toString(), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 }
             }
-            HorizontalDivider()
         }
     }
 }

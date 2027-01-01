@@ -4,7 +4,8 @@
     <application
         android:label="Soundpack Manager"
         android:icon="@mipmap/ic_soundpack"
-        android:roundIcon="@mipmap/ic_soundpack">
+        android:roundIcon="@mipmap/ic_soundpack"
+        android:theme="@style/Theme.SoundpackFolders">
         <activity
             android:name=".MainActivity"
             android:exported="true">

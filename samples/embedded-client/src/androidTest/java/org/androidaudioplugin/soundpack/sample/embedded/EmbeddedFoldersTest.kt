@@ -112,8 +112,8 @@ class EmbeddedFoldersTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             assertNotNull("the picker shows the folder", device.wait(Until.findObject(By.textContains(SMALL_NAME)), 15_000))
             // Packs start expanded, groups collapsed.
-            device.wait(Until.findObject(By.text("▶ Piano")), 5_000)!!.click()
-            assertNotNull("and, inside its group, the entry", device.wait(Until.findObject(By.text("• piano")), 5_000))
+            device.wait(Until.findObject(By.text("Piano")), 5_000)!!.click()
+            assertNotNull("and, inside its group, the entry", device.wait(Until.findObject(By.text("piano")), 5_000))
         }
     }
 

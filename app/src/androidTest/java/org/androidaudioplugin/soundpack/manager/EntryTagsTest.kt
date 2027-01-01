@@ -68,9 +68,9 @@ class EntryTagsTest {
                         device.waitForIdle()
                         assertTrue("Expected selected tag $tag", find(tag).parent.isChecked)
                     }
-                    find("▼ $name (folder)")
+                    find(name)
                     fun edit(file: String, usage: String?) {
-                        find("• $file").click()
+                        find(file).click()
                         find("Edit tags").click()
                         val field = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000)!!
                         if (usage == null) find("Use folder tags").click() else field.text = usage
@@ -85,11 +85,11 @@ class EntryTagsTest {
                     selectTag("sample")
                     edit("Break", "sample loop")
                     selectTag("loop")
-                    find("• Break")
-                    assertTrue(device.wait(Until.gone(By.text("• Kick")), 5_000))
+                    find("Break")
+                    assertTrue(device.wait(Until.gone(By.text("Kick")), 5_000))
                     capture("manager-tag-filter")
                     selectTag("All tags")
-                    find("• Kick")
+                    find("Kick")
                     edit("Break", null)
                     // Refresh only after the last tap. The scan status row moves the file list.
                     registry.rescan(id)

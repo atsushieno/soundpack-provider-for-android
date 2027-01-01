@@ -5,6 +5,7 @@
         <activity
             android:name="org.androidaudioplugin.soundpack.host.ui.SoundpackFoldersActivity"
             android:exported="false"
-            android:label="Soundpack folders" />
+            android:label="Soundpack folders"
+            android:theme="@style/Theme.SoundpackFolders" />
     </application>
 </manifest>

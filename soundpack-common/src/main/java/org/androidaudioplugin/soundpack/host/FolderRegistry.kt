@@ -205,6 +205,15 @@ class FolderRegistry private constructor(context: Context) {
         return setKinds(id, kinds)
     }
 
+    /** Whether a type was edited after this folder was linked as it. The folder keeps the rules it
+     * was given until [applyRules]. */
+    fun rulesOutdated(id: String): Boolean = universal != null && index.folder(id)?.kinds.orEmpty().any { kindId ->
+        val kind = kind(kindId) ?: return@any false
+        val current = types.definition(kind)
+        val assigned = types.assignment(id, kind)
+        assigned.patterns != current.patterns || assigned.mimeTypes != current.mimeTypes || assigned.usage != current.usage
+    }
+
     /** Effective V2 usage tags and the defaults contributed by matching folder rules. */
     data class EntryTags(val inherited: Set<String>, val usage: Set<String>)
 
